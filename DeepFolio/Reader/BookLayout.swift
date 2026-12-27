@@ -7,6 +7,148 @@ struct Typography: Codable, Equatable {
     var margin: CGFloat = 24
 }
 
+enum ParagraphFocus {
+    struct Key: Hashable {
+        let page: Int
+        let block: Int
+    }
+
+    struct Candidate {
+        let key: Key
+        var top: CGFloat
+        var bottom: CGFloat
+    }
+
+    struct Group: Equatable {
+        let center: Key
+        let neighbors: Set<Key>
+    }
+
+    struct FittedLine: Equatable {
+        let scale: CGFloat
+        let centerX: CGFloat
+    }
+
+    enum Level {
+        case center, neighbor, context, none
+    }
+
+    static func selected(centerY: CGFloat, candidates: [Candidate]) -> Key? {
+        candidates.min {
+            abs(($0.top + $0.bottom) / 2 - centerY) < abs(($1.top + $1.bottom) / 2 - centerY)
+        }?.key
+    }
+
+    static func group(centerY: CGFloat, candidates: [Candidate], previousCenter: Key? = nil,
+                      hysteresis: CGFloat = 0) -> Group? {
+        guard let nearest = selected(centerY: centerY, candidates: candidates),
+              let nearestCandidate = candidates.first(where: { $0.key == nearest }) else { return nil }
+        var center = nearest
+        if let previousCenter, let previousCandidate = candidates.first(where: { $0.key == previousCenter }) {
+            let previousDistance = abs((previousCandidate.top + previousCandidate.bottom) / 2 - centerY)
+            let nearestDistance = abs((nearestCandidate.top + nearestCandidate.bottom) / 2 - centerY)
+            if previousDistance <= nearestDistance + hysteresis { center = previousCenter }
+        }
+        guard let index = candidates.firstIndex(where: { $0.key == center }) else { return nil }
+        var neighbors: Set<Key> = []
+        if candidates.indices.contains(index - 1) { neighbors.insert(candidates[index - 1].key) }
+        if candidates.indices.contains(index + 1) { neighbors.insert(candidates[index + 1].key) }
+        return Group(center: center, neighbors: neighbors)
+    }
+
+    static let strokeWidth: CGFloat = 0.22
+    static let neighborStrokeWidth: CGFloat = 0.12
+    static let lineHeightScale: CGFloat = 1.05
+    static let neighborWeight: CGFloat = 0.625
+    static let transitionDuration: TimeInterval = 0.22
+
+    static func weights(for group: Group?) -> [Key: CGFloat] {
+        guard let group else { return [:] }
+        var result: [Key: CGFloat] = [group.center: 1]
+        for key in group.neighbors { result[key] = neighborWeight }
+        return result
+    }
+
+    static func interpolatedWeights(from: [Key: CGFloat], to: [Key: CGFloat], progress: CGFloat) -> [Key: CGFloat] {
+        let amount = min(max(progress, 0), 1)
+        let keys = Set(from.keys).union(to.keys)
+        return Dictionary(uniqueKeysWithValues: keys.map { key in
+            let start = from[key] ?? 0
+            let end = to[key] ?? 0
+            return (key, start + (end - start) * amount)
+        })
+    }
+
+    static func scale(for strength: CGFloat, activation: CGFloat) -> CGFloat {
+        let focus = min(max(activation, 0), 1)
+        let emphasis = min(max(strength, 0), 1)
+        return 1 + focus * (-0.03 + emphasis * 0.08)
+    }
+
+    static func strokeWidth(for strength: CGFloat) -> CGFloat {
+        strokeWidth * min(max(strength, 0), 1)
+    }
+
+    static func level(for key: Key, group: Group?) -> Level {
+        guard let group else { return .none }
+        if key == group.center { return .center }
+        return group.neighbors.contains(key) ? .neighbor : .context
+    }
+
+    static func scale(for level: Level) -> CGFloat {
+        switch level {
+        case .center: 1.05
+        case .neighbor: 1.02
+        case .context: 0.97
+        case .none: 1
+        }
+    }
+
+    static func scale(isFocused: Bool) -> CGFloat {
+        scale(for: isFocused ? .center : .context)
+    }
+
+    static func strokeWidth(for level: Level) -> CGFloat {
+        switch level {
+        case .center: strokeWidth
+        case .neighbor: neighborStrokeWidth
+        case .context, .none: 0
+        }
+    }
+
+    static func emphasizedInk(from color: UIColor) -> UIColor {
+        emphasizedInk(from: color, level: .center)
+    }
+
+    static func emphasizedInk(from color: UIColor, level: Level) -> UIColor {
+        switch level {
+        case .center: emphasizedInk(from: color, strength: 1)
+        case .neighbor: emphasizedInk(from: color, strength: 0.5)
+        case .context, .none: color
+        }
+    }
+
+    static func emphasizedInk(from color: UIColor, strength: CGFloat) -> UIColor {
+        let amount = min(max(strength, 0), 1)
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return color }
+        let factor = 1 - 0.08 * amount
+        return UIColor(red: red * factor, green: green * factor, blue: blue * factor, alpha: alpha)
+    }
+
+    static func fittedLine(lineWidth: CGFloat, idealCenterX: CGFloat, boundsWidth: CGFloat,
+                           requested: CGFloat, inset: CGFloat = 4) -> FittedLine {
+        guard lineWidth > 0 else { return FittedLine(scale: 1, centerX: idealCenterX) }
+        let scale = min(requested, max(0.01, (boundsWidth - inset * 2) / lineWidth))
+        let halfWidth = lineWidth * scale / 2
+        let centerX = min(max(idealCenterX, inset + halfWidth), boundsWidth - inset - halfWidth)
+        return FittedLine(scale: scale, centerX: centerX)
+    }
+}
+
 struct Passage: Codable, Equatable {
     let page: Int
     let block: Int
@@ -108,7 +250,7 @@ final class BookLayout {
                 var ascent: CGFloat = 0
                 var descent: CGFloat = 0
                 CTLineGetTypographicBounds(drawing, &ascent, &descent, nil)
-                let height = ceil(max(points * typography.spacing, ascent + descent))
+                let height = ceil(max(points * typography.spacing, ascent + descent) * ParagraphFocus.lineHeightScale)
                 let text = (string.string as NSString).substring(with: NSRange(location: offset, length: count))
                 result.append(Line(block: index, offset: offset, text: text, top: top, bottom: top + height,
                                    baseline: top + (height + ascent - descent) / 2, indent: indent, drawing: drawing))

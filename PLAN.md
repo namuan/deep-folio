@@ -1,6 +1,6 @@
 # Deep Folio — iPhone delivery plan
 
-**Status:** [v0.5.0](README.md) implements Phase 4 reading-flow features and preserves v0.4.0 reading behavior. Phase 5.1a is installed on the physical iPhone 18 Pro Max. Phase 4 includes a source-page peek, safer brightness restoration, an original-PDF fallback for empty Reflow layouts, and explicit canvas redraw after layout; the full simulator suite previously passed 43/43 and the focused fallback/canvas tests now pass 4/4. The updated build is installed and launched on the physical phone with its existing app database preserved. Verify the reported blank-canvas behavior on-device and complete the voluntary comfort comparison. **Next:** Verify the Phase 4 interactions on-device, then finish the Phase 5.1 shelf organization slice.
+**Status:** [v0.5.0](README.md) implements Phase 4 reading-flow features and preserves v0.4.0 reading behavior. Phase 5.1a is installed on a physical test device. Phase 4 includes a source-page peek, safer brightness restoration, an original-PDF fallback for empty Reflow layouts, explicit canvas redraw after layout, and a Reflow focus group spanning the center paragraph and its immediate neighbors; the center is strongest, line scaling is fitted to the canvas width, and focus transitions are eased to reduce rapid switching. The full simulator suite previously passed 43/43; the latest focused Reader tests passed 12/12, focused Reflow UI tests passed 3/3, and a generic iOS device build succeeded. The canvas-redraw build was installed and launched on a physical test device. The smoothly transitioning focus still needs manual verification on a physical test device. **Next:** Verify the Phase 4 interactions on-device, then finish the Phase 5.1 shelf organization slice.
 
 **Source:** [Private Long-Form PDF Reader, spec v2.0](Evidence-Based-Mobile-PDF-Reader-Spec.pdf), plus the implementation review. The adjustments below are proposed engineering decisions, not measured results.
 
@@ -108,6 +108,7 @@ The preview uses PDFKit and Core Graphics. It keeps the existing original and ra
 - [x] **4.5** Add opt-in left-edge brightness adjustment with bounded changes and restoration on exit/background unless the user changed brightness separately. Include Reading Focus setup guidance.
 - [x] **4.6a** Keep session duration and reading-rate estimates local; persist them per book without sending analytics.
 - [ ] **4.6b** During voluntary validation only, compare page-back frequency, reread dwell and time to resume with tint/gradient on and off. Record comfort feedback, not inferred comprehension.
+- [x] **4.7** Emphasize the whole Reflow paragraph nearest screen center and its immediate neighbors, strongest at center; fit text to line width and increase line height. Focus follows scroll and page turns.
 
 **Exit:** Perform every interaction in the spec's three wireframes and session flows on device. Verify dismissal never turns a page, overlays never overwrite the reading anchor and no system setting is unexpectedly changed after leaving the reader.
 

@@ -15,20 +15,135 @@ final class ReadingCanvas: UIView {
     var highlight: Passage?
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
 
+    private struct FocusFrame {
+        let activation: CGFloat
+        let weights: [ParagraphFocus.Key: CGFloat]
+    }
+
+    private var activeFocusCenter: ParagraphFocus.Key?
+    private var currentFocusActivation: CGFloat = 0
+    private var targetFocusActivation: CGFloat = 0
+    private var animationStartFocusActivation: CGFloat = 0
+    private var currentFocusWeights: [ParagraphFocus.Key: CGFloat] = [:]
+    private var targetFocusWeights: [ParagraphFocus.Key: CGFloat] = [:]
+    private var animationStartWeights: [ParagraphFocus.Key: CGFloat] = [:]
+    private var focusAnimationStartedAt: CFTimeInterval = 0
+    private var focusDisplayLink: CADisplayLink?
+    private var hasInitializedFocus = false
+
+    private var focusGroup: ParagraphFocus.Group? {
+        var candidates: [ParagraphFocus.Candidate] = []
+        var candidateIndexes: [ParagraphFocus.Key: Int] = [:]
+        for run in runs {
+            for index in run.range {
+                let line = run.layout.lines[index]
+                guard run.layout.page.blocks[line.block].role != .heading else { continue }
+                let top = run.origin + line.top
+                let bottom = run.origin + line.bottom
+                guard bottom > 0, top < bounds.height else { continue }
+                let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
+                if let candidateIndex = candidateIndexes[key] {
+                    candidates[candidateIndex].top = min(candidates[candidateIndex].top, top)
+                    candidates[candidateIndex].bottom = max(candidates[candidateIndex].bottom, bottom)
+                } else {
+                    candidateIndexes[key] = candidates.count
+                    candidates.append(ParagraphFocus.Candidate(key: key, top: top, bottom: bottom))
+                }
+            }
+        }
+        let group = ParagraphFocus.group(centerY: bounds.midY, candidates: candidates,
+                                         previousCenter: activeFocusCenter, hysteresis: 12)
+        activeFocusCenter = group?.center
+        return group
+    }
+
+    private func focusFrame() -> FocusFrame {
+        let group = focusGroup
+        let nextWeights = ParagraphFocus.weights(for: group)
+        let nextActivation: CGFloat = group == nil ? 0 : 1
+        let now = CACurrentMediaTime()
+        if !hasInitializedFocus {
+            currentFocusActivation = nextActivation
+            targetFocusActivation = nextActivation
+            currentFocusWeights = nextWeights
+            targetFocusWeights = nextWeights
+            hasInitializedFocus = true
+        } else if nextWeights != targetFocusWeights || nextActivation != targetFocusActivation {
+            advanceFocusAnimation(at: now)
+            targetFocusWeights = nextWeights
+            targetFocusActivation = nextActivation
+            animationStartWeights = currentFocusWeights
+            animationStartFocusActivation = currentFocusActivation
+            focusAnimationStartedAt = now
+            if UIAccessibility.isReduceMotionEnabled {
+                currentFocusWeights = nextWeights
+                currentFocusActivation = nextActivation
+                stopFocusDisplayLink()
+            } else {
+                startFocusDisplayLink()
+            }
+        }
+        return FocusFrame(activation: currentFocusActivation, weights: currentFocusWeights)
+    }
+
+    private func advanceFocusAnimation(at time: CFTimeInterval) {
+        let progress = min(max((time - focusAnimationStartedAt) / ParagraphFocus.transitionDuration, 0), 1)
+        let eased = progress * progress * (3 - 2 * progress)
+        currentFocusWeights = ParagraphFocus.interpolatedWeights(from: animationStartWeights,
+                                                                  to: targetFocusWeights, progress: eased)
+        currentFocusActivation = animationStartFocusActivation
+            + (targetFocusActivation - animationStartFocusActivation) * eased
+        if progress >= 1 {
+            currentFocusWeights = targetFocusWeights
+            currentFocusActivation = targetFocusActivation
+            animationStartWeights = [:]
+            stopFocusDisplayLink()
+        }
+    }
+
+    private func startFocusDisplayLink() {
+        guard focusDisplayLink == nil else { return }
+        let displayLink = CADisplayLink(target: self, selector: #selector(advanceFocus(_:)))
+        focusDisplayLink = displayLink
+        displayLink.add(to: .main, forMode: .common)
+    }
+
+    private func stopFocusDisplayLink() {
+        focusDisplayLink?.invalidate()
+        focusDisplayLink = nil
+    }
+
+    @objc private func advanceFocus(_ displayLink: CADisplayLink) {
+        advanceFocusAnimation(at: displayLink.timestamp)
+        setNeedsDisplay()
+    }
+
+    private func fittedLine(for line: BookLayout.Line, strength: CGFloat, activation: CGFloat) -> ParagraphFocus.FittedLine {
+        let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
+        return ParagraphFocus.fittedLine(lineWidth: width, idealCenterX: line.indent + width / 2,
+                                         boundsWidth: bounds.width,
+                                         requested: ParagraphFocus.scale(for: strength, activation: activation))
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         setNeedsDisplay()
     }
 
     func word(at point: CGPoint) -> String? {
+        let frame = focusFrame()
         for run in runs {
             for index in run.range {
                 let line = run.layout.lines[index]
                 let top = run.origin + line.top
                 let bottom = run.origin + line.bottom
                 guard point.y >= top, point.y <= bottom else { continue }
-                let x = point.x - line.indent
-                guard x >= 0 else { return nil }
+                let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
+                let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
+                let strength = frame.weights[key] ?? 0
+                let fitted = fittedLine(for: line, strength: strength, activation: frame.activation)
+                let x = (point.x - fitted.centerX) / fitted.scale + width / 2
+                guard x >= 0, x <= width else { return nil }
                 let position = CTLineGetStringIndexForPosition(line.drawing, CGPoint(x: x, y: 0))
                 guard position != kCFNotFound, position >= line.offset else { return nil }
                 return WordLookup.word(in: line.text, at: position - line.offset)
@@ -50,7 +165,7 @@ final class ReadingCanvas: UIView {
         context.textMatrix = .identity
         context.translateBy(x: 0, y: bounds.height)
         context.scaleBy(x: 1, y: -1)
-        ink.setFill()
+        let frame = focusFrame()
         var elements: [UIAccessibilityElement] = []
         for run in runs {
             var lastBlock: Int?
@@ -59,8 +174,26 @@ final class ReadingCanvas: UIView {
                 let top = run.origin + line.top
                 if top >= bounds.height { break }
                 if run.origin + line.bottom <= 0 { continue }
-                context.textPosition = CGPoint(x: line.indent, y: bounds.height - run.origin - line.baseline)
+                let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
+                let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
+                let strength = frame.weights[key] ?? 0
+                let fitted = fittedLine(for: line, strength: strength, activation: frame.activation)
+                context.saveGState()
+                context.translateBy(x: fitted.centerX, y: bounds.height - run.origin - line.baseline)
+                context.scaleBy(x: fitted.scale, y: ParagraphFocus.scale(for: strength, activation: frame.activation))
+                let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength)
+                textInk.setFill()
+                let strokeWidth = ParagraphFocus.strokeWidth(for: strength)
+                if strokeWidth > 0 {
+                    textInk.setStroke()
+                    context.setLineWidth(strokeWidth)
+                    context.setTextDrawingMode(.fillStroke)
+                } else {
+                    context.setTextDrawingMode(.fill)
+                }
+                context.textPosition = CGPoint(x: -width / 2, y: 0)
                 CTLineDraw(line.drawing, context)
+                context.restoreGState()
                 let area = CGRect(x: 0, y: top, width: bounds.width, height: line.bottom - line.top)
                 if lastBlock == line.block, let element = elements.last {
                     element.accessibilityLabel = (element.accessibilityLabel ?? "") + line.text

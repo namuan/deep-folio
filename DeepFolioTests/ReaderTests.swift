@@ -14,6 +14,86 @@ final class ReaderTests: XCTestCase {
         return page
     }
 
+    func testParagraphFocusSelectsWholeParagraphNearestViewportCenter() {
+        let above = ParagraphFocus.Key(page: 0, block: 0)
+        let target = ParagraphFocus.Key(page: 0, block: 1)
+        let below = ParagraphFocus.Key(page: 1, block: 0)
+        let candidates = [
+            ParagraphFocus.Candidate(key: above, top: 20, bottom: 80),
+            ParagraphFocus.Candidate(key: target, top: 180, bottom: 240),
+            ParagraphFocus.Candidate(key: below, top: 270, bottom: 330)
+        ]
+
+        XCTAssertEqual(ParagraphFocus.selected(centerY: 210, candidates: candidates), target)
+        XCTAssertGreaterThan(ParagraphFocus.scale(isFocused: true), 1)
+        XCTAssertLessThan(ParagraphFocus.scale(isFocused: false), 1)
+    }
+
+    func testFocusedParagraphHasDarkerInkBoldStrokeAndExpandedLineHeight() {
+        let base = UIColor(red: 0.3, green: 0.4, blue: 0.5, alpha: 1)
+        let focused = ParagraphFocus.emphasizedInk(from: base)
+        var baseRed: CGFloat = 0
+        var focusedRed: CGFloat = 0
+        base.getRed(&baseRed, green: nil, blue: nil, alpha: nil)
+        focused.getRed(&focusedRed, green: nil, blue: nil, alpha: nil)
+
+        XCTAssertLessThan(focusedRed, baseRed)
+        XCTAssertGreaterThan(ParagraphFocus.strokeWidth, 0)
+        XCTAssertGreaterThan(ParagraphFocus.lineHeightScale, 1)
+    }
+
+    func testFocusGroupIncludesParagraphsBeforeAndAfterCenter() {
+        let before = ParagraphFocus.Key(page: 0, block: 0)
+        let center = ParagraphFocus.Key(page: 0, block: 1)
+        let after = ParagraphFocus.Key(page: 0, block: 2)
+        let candidates = [
+            ParagraphFocus.Candidate(key: before, top: 40, bottom: 90),
+            ParagraphFocus.Candidate(key: center, top: 180, bottom: 240),
+            ParagraphFocus.Candidate(key: after, top: 280, bottom: 330)
+        ]
+
+        let group = ParagraphFocus.group(centerY: 210, candidates: candidates)
+        XCTAssertEqual(group?.center, center)
+        XCTAssertEqual(group?.neighbors, Set([before, after]))
+        XCTAssertGreaterThan(ParagraphFocus.scale(for: .center), ParagraphFocus.scale(for: .neighbor))
+        XCTAssertGreaterThan(ParagraphFocus.scale(for: .neighbor), ParagraphFocus.scale(for: .context))
+    }
+
+    func testFocusSelectionUsesHysteresisNearParagraphBoundary() {
+        let before = ParagraphFocus.Key(page: 0, block: 1)
+        let after = ParagraphFocus.Key(page: 0, block: 2)
+        let candidates = [
+            ParagraphFocus.Candidate(key: before, top: 150, bottom: 210),
+            ParagraphFocus.Candidate(key: after, top: 190, bottom: 250)
+        ]
+
+        XCTAssertEqual(ParagraphFocus.group(centerY: 200, candidates: candidates)?.center, before)
+        XCTAssertEqual(ParagraphFocus.group(centerY: 205, candidates: candidates, previousCenter: before, hysteresis: 12)?.center, before)
+        XCTAssertEqual(ParagraphFocus.group(centerY: 207, candidates: candidates, previousCenter: before, hysteresis: 12)?.center, after)
+    }
+
+    func testFocusWeightsInterpolateSmoothlyBetweenGroups() {
+        let before = ParagraphFocus.Key(page: 0, block: 1)
+        let after = ParagraphFocus.Key(page: 0, block: 2)
+        let halfway = ParagraphFocus.interpolatedWeights(from: [before: 1], to: [after: 1], progress: 0.5)
+
+        XCTAssertEqual(halfway[before] ?? -1, 0.5, accuracy: 0.001)
+        XCTAssertEqual(halfway[after] ?? -1, 0.5, accuracy: 0.001)
+    }
+
+    func testFocusedLineScaleFitsInsideHorizontalBounds() {
+        let width: CGFloat = 400
+        let center: CGFloat = 200
+        let fitted = ParagraphFocus.fittedLine(lineWidth: width, idealCenterX: center, boundsWidth: width, requested: 1.05)
+        let short = ParagraphFocus.fittedLine(lineWidth: 40, idealCenterX: 20, boundsWidth: width, requested: 1.05)
+
+        XCTAssertLessThan(fitted.scale, 1.05)
+        XCTAssertGreaterThanOrEqual(fitted.centerX - width * fitted.scale / 2, 3.99)
+        XCTAssertLessThanOrEqual(fitted.centerX + width * fitted.scale / 2, width - 3.99)
+        XCTAssertEqual(short.scale, 1.05, accuracy: 0.001)
+        XCTAssertEqual(short.centerX - 40 * short.scale / 2, 4, accuracy: 0.001)
+    }
+
     func testEveryCharacterAppearsOnceAndTurnsAreReversible() throws {
         let page = chapter()
         for size in [CGSize(width: 330, height: 440), CGSize(width: 610, height: 160), CGSize(width: 241, height: 110)] {

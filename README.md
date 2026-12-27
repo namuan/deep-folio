@@ -3,6 +3,7 @@
 Native iPhone reader, iOS 18+. Version 0.5.0 opens new books in **Reflow** with distraction-free paged text on warm sepia. Controls fade away while reading and the chapter progress line stays visible. **PDF** shows the original and **Text** shows PDFKit’s raw extraction. See [PLAN.md](PLAN.md) for milestones.
 
 - Swipe horizontally, tap the outer thirds of a reflow screen, or use the arrows to turn. One PDF page can span several screens. Tap the page number to jump by PDF page.
+- Reflow focuses the whole paragraph nearest the vertical center and its immediate neighbors. The center paragraph is strongest; adjacent paragraphs receive a softer emphasis. Text scales to fit the available width, with slightly expanded line height, and the focus follows scrolling and page turns.
 - Reading controls hide automatically. Tap the middle of the page to show or hide them. The thin line at the top always shows progress through the current chapter. The footer shows the chapter name, progress percentage and an estimated time left once enough local reading history exists.
 - Tap the top-right **Aa** to choose Sepia, Light or Dark, follow the system appearance, adjust size, spacing and margins, switch between **Paged** and **Scroll**, or turn on the resume context tint, return gradient and left-edge brightness control. Dragging along the left edge when enabled adjusts brightness within safe limits and restores it when you leave the reader or background the app, unless brightness was changed separately.
 - Double-tap a word in Reflow to look it up. The system dictionary is used when an offline definition is available; otherwise the lookup card explains that no dictionary is installed. The lookup card can be dismissed with **Close**, a swipe down or outside tap.
@@ -33,6 +34,8 @@ To choose a different iPhone, run `xcrun simctl list devices available` and pass
 3. If requested, enable **Settings → Privacy & Security → Developer Mode** on the phone, restart and confirm. The option may appear only after pairing with Xcode.
 4. In Xcode **Settings → Accounts** add your Apple Account if needed. Select the blue project → **Targets → DeepFolio → Signing & Capabilities**. Leave automatic signing on and select your development team or Personal Team. If the bundle ID is unavailable, change `app.deepfolio.reader` to a unique reverse-domain ID you control. Keep that ID for later updates.
 5. Press **⌘R**. Xcode signs, installs and launches the app. If iOS requests developer trust, follow its instructions under **Settings → General → VPN & Device Management**. Once launched, stop debugging and reopen Deep Folio from the Home Screen.
+
+From Terminal, you can build, install and launch with `make deploy-device DEVICE_ID=YOUR_DEVICE_UDID`. Add `DEVELOPMENT_TEAM=YOUR_TEAM_ID` if Xcode needs an explicit signing team. Find the current device ID with `xcrun devicectl list devices`; both values are runtime inputs and are not stored in the repository. The phone must be paired, trusted and unlocked.
 
 A free Personal Team normally requires reinstalling from Xcode every seven days. A simulator app or unsigned device build cannot be installed directly. Apple may require internet access for provisioning; the reader itself needs no account or network.
 
