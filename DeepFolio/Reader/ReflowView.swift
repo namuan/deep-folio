@@ -163,7 +163,7 @@ final class ReadingCanvas: UIView {
                 let bottom = run.origin + line.bottom
                 guard bottom > 0, top < bounds.height else { continue }
                 let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
-                let lineRect = CGRect(x: 8, y: top, width: max(0, bounds.width - 16), height: bottom - top)
+                let lineRect = CGRect(x: 4, y: top - 4, width: max(0, bounds.width - 8), height: bottom - top + 8)
                 if let existing = rectangles[key] {
                     rectangles[key] = existing.union(lineRect)
                 } else {
@@ -175,16 +175,8 @@ final class ReadingCanvas: UIView {
                 let strength = frame.weights[key] ?? 0
                 let opacity = ParagraphFocus.backgroundOpacity(for: strength)
                 guard opacity > 0, let rect = rectangles[key] else { continue }
-                let startColor = focusTint.withAlphaComponent(opacity).cgColor
-                let endColor = focusTint.withAlphaComponent(opacity * 0.08).cgColor
-                guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                                                colors: [startColor, endColor] as CFArray,
-                                                locations: [0, 1]) else { continue }
-                context.saveGState()
-                UIBezierPath(roundedRect: rect, cornerRadius: 10).addClip()
-                context.drawLinearGradient(gradient, start: CGPoint(x: rect.minX, y: rect.minY),
-                                           end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
-                context.restoreGState()
+                focusTint.withAlphaComponent(opacity).setFill()
+                UIBezierPath(roundedRect: rect, cornerRadius: 10).fill()
             }
         }
     }
