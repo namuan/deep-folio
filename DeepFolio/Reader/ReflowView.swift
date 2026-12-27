@@ -14,6 +14,7 @@ final class ReadingCanvas: UIView {
     var ink = UIColor.label
     var highlight: Passage?
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
+    var focusTint = UIColor.systemYellow
 
     private struct FocusFrame {
         let activation: CGFloat
@@ -152,8 +153,38 @@ final class ReadingCanvas: UIView {
         return nil
     }
 
+    private func drawFocusBackgrounds(_ frame: FocusFrame) {
+        for run in runs {
+            var order: [ParagraphFocus.Key] = []
+            var rectangles: [ParagraphFocus.Key: CGRect] = [:]
+            for index in run.range {
+                let line = run.layout.lines[index]
+                let top = run.origin + line.top
+                let bottom = run.origin + line.bottom
+                guard bottom > 0, top < bounds.height else { continue }
+                let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
+                let lineRect = CGRect(x: 8, y: top, width: max(0, bounds.width - 16), height: bottom - top)
+                if let existing = rectangles[key] {
+                    rectangles[key] = existing.union(lineRect)
+                } else {
+                    order.append(key)
+                    rectangles[key] = lineRect
+                }
+            }
+            for key in order {
+                let strength = frame.weights[key] ?? 0
+                let opacity = ParagraphFocus.backgroundOpacity(for: strength)
+                guard opacity > 0, let rect = rectangles[key] else { continue }
+                focusTint.withAlphaComponent(opacity).setFill()
+                UIBezierPath(roundedRect: rect, cornerRadius: 10).fill()
+            }
+        }
+    }
+
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
+        let frame = focusFrame()
+        drawFocusBackgrounds(frame)
         if let highlight, let run = runs.first(where: { $0.layout.page.index == highlight.page }),
            let index = run.layout.lineIndex(for: highlight), run.range.contains(index) {
             let line = run.layout.lines[index]
@@ -165,7 +196,6 @@ final class ReadingCanvas: UIView {
         context.textMatrix = .identity
         context.translateBy(x: 0, y: bounds.height)
         context.scaleBy(x: 1, y: -1)
-        let frame = focusFrame()
         var elements: [UIAccessibilityElement] = []
         for run in runs {
             var lastBlock: Int?
@@ -224,6 +254,7 @@ struct PagedText: UIViewRepresentable {
     let ink: Color
     let highlight: Passage?
     let highlightColor: Color
+    let focusTint: Color
 
     func makeUIView(context: Context) -> ReadingCanvas {
         let view = ReadingCanvas()
@@ -238,6 +269,7 @@ struct PagedText: UIViewRepresentable {
         view.ink = UIColor(ink)
         view.highlight = highlight
         view.highlightColor = UIColor(highlightColor)
+        view.focusTint = UIColor(focusTint)
         view.setNeedsDisplay()
     }
 }
@@ -249,6 +281,7 @@ struct ContinuousText: UIViewRepresentable {
     let ink: Color
     let highlight: Passage?
     let highlightColor: Color
+    let focusTint: Color
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
 
@@ -306,6 +339,7 @@ struct ContinuousText: UIViewRepresentable {
             canvas.ink = UIColor(reader.ink)
             canvas.highlight = reader.highlight
             canvas.highlightColor = UIColor(reader.highlightColor)
+            canvas.focusTint = UIColor(reader.focusTint)
             let old = runs.first { $0.layout === layout }
             let offset = scroll.contentOffset.y - (old?.origin ?? 0)
             let preserve = old != nil && reported == reader.position.anchor

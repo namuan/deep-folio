@@ -89,6 +89,10 @@ enum ParagraphFocus {
         strokeWidth * min(max(strength, 0), 1)
     }
 
+    static func backgroundOpacity(for strength: CGFloat) -> CGFloat {
+        0.14 * min(max(strength, 0), 1)
+    }
+
     static func level(for key: Key, group: Group?) -> Level {
         guard let group else { return .none }
         if key == group.center { return .center }

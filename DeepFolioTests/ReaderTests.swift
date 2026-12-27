@@ -72,6 +72,13 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(ParagraphFocus.group(centerY: 207, candidates: candidates, previousCenter: before, hysteresis: 12)?.center, after)
     }
 
+    func testFocusBackgroundOpacityTracksFocusStrength() {
+        XCTAssertEqual(ParagraphFocus.backgroundOpacity(for: 0), 0, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.backgroundOpacity(for: 1), 0.14, accuracy: 0.001)
+        XCTAssertGreaterThan(ParagraphFocus.backgroundOpacity(for: ParagraphFocus.neighborWeight), 0.08)
+        XCTAssertLessThan(ParagraphFocus.backgroundOpacity(for: ParagraphFocus.neighborWeight), 0.10)
+    }
+
     func testFocusWeightsInterpolateSmoothlyBetweenGroups() {
         let before = ParagraphFocus.Key(page: 0, block: 1)
         let after = ParagraphFocus.Key(page: 0, block: 2)
