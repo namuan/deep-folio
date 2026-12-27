@@ -61,6 +61,7 @@ enum ParagraphFocus {
     static let lineHeightScale: CGFloat = 1.05
     static let neighborWeight: CGFloat = 0.625
     static let transitionDuration: TimeInterval = 0.22
+    static let focusYFraction: CGFloat = 0.4
 
     static func weights(for group: Group?) -> [Key: CGFloat] {
         guard let group else { return [:] }
@@ -177,23 +178,20 @@ struct ReaderPreferences: Codable, Equatable {
     var scrolling = false
     var autoAppearance = false
     var contextTint = true
-    var returnSweep = false
     var edgeBrightness = false
 
     init(typography: Typography = Typography(), theme: Theme = .sepia, scrolling: Bool = false,
-         autoAppearance: Bool = false, contextTint: Bool = true, returnSweep: Bool = false,
-         edgeBrightness: Bool = false) {
+         autoAppearance: Bool = false, contextTint: Bool = true, edgeBrightness: Bool = false) {
         self.typography = typography
         self.theme = theme
         self.scrolling = scrolling
         self.autoAppearance = autoAppearance
         self.contextTint = contextTint
-        self.returnSweep = returnSweep
         self.edgeBrightness = edgeBrightness
     }
 
     private enum CodingKeys: String, CodingKey {
-        case typography, theme, scrolling, autoAppearance, contextTint, returnSweep, edgeBrightness
+        case typography, theme, scrolling, autoAppearance, contextTint, edgeBrightness
     }
 
     init(from decoder: Decoder) throws {
@@ -203,7 +201,6 @@ struct ReaderPreferences: Codable, Equatable {
         scrolling = try values.decodeIfPresent(Bool.self, forKey: .scrolling) ?? false
         autoAppearance = try values.decodeIfPresent(Bool.self, forKey: .autoAppearance) ?? false
         contextTint = try values.decodeIfPresent(Bool.self, forKey: .contextTint) ?? true
-        returnSweep = try values.decodeIfPresent(Bool.self, forKey: .returnSweep) ?? false
         edgeBrightness = try values.decodeIfPresent(Bool.self, forKey: .edgeBrightness) ?? false
     }
 }

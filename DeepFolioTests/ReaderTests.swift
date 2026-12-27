@@ -59,6 +59,20 @@ final class ReaderTests: XCTestCase {
         XCTAssertGreaterThan(ParagraphFocus.scale(for: .neighbor), ParagraphFocus.scale(for: .context))
     }
 
+    func testFocusSelectionTargetsTwoFifthsOfViewportHeight() {
+        let upper = ParagraphFocus.Key(page: 0, block: 0)
+        let target = ParagraphFocus.Key(page: 0, block: 1)
+        let center = ParagraphFocus.Key(page: 0, block: 2)
+        let candidates = [
+            ParagraphFocus.Candidate(key: upper, top: 160, bottom: 200),
+            ParagraphFocus.Candidate(key: target, top: 220, bottom: 260),
+            ParagraphFocus.Candidate(key: center, top: 280, bottom: 320)
+        ]
+
+        XCTAssertEqual(ParagraphFocus.focusYFraction, 0.4, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.selected(centerY: 600 * ParagraphFocus.focusYFraction, candidates: candidates), target)
+    }
+
     func testFocusSelectionUsesHysteresisNearParagraphBoundary() {
         let before = ParagraphFocus.Key(page: 0, block: 1)
         let after = ParagraphFocus.Key(page: 0, block: 2)

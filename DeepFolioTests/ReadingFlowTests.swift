@@ -46,18 +46,19 @@ final class ReadingFlowTests: XCTestCase {
         XCTAssertEqual(short.seconds, 20, accuracy: 0.001)
     }
 
-    func testPreferencesDecodeOlderSavedPayloadWithDefaults() throws {
-        let old = #"{"typography":{"points":22,"spacing":1.5,"margin":20},"theme":"dark","scrolling":true}"#
+    func testPreferencesIgnoreRemovedKeysInSavedPayload() throws {
+        let old = #"{"typography":{"points":22,"spacing":1.5,"margin":20},"theme":"dark","scrolling":true,"returnSweep":true}"#
         let preferences = try JSONDecoder().decode(ReaderPreferences.self, from: Data(old.utf8))
         XCTAssertEqual(preferences.typography.points, 22)
         XCTAssertEqual(preferences.theme, .dark)
         XCTAssertTrue(preferences.scrolling)
         XCTAssertFalse(preferences.autoAppearance)
         XCTAssertTrue(preferences.contextTint)
-        XCTAssertFalse(preferences.returnSweep)
         XCTAssertFalse(preferences.edgeBrightness)
-        let roundTrip = try JSONDecoder().decode(ReaderPreferences.self,
-                                                  from: JSONEncoder().encode(preferences))
+        let encoded = try JSONEncoder().encode(preferences)
+        let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        XCTAssertNil(payload["returnSweep"])
+        let roundTrip = try JSONDecoder().decode(ReaderPreferences.self, from: encoded)
         XCTAssertEqual(roundTrip, preferences)
     }
 

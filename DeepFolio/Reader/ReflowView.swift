@@ -52,7 +52,7 @@ final class ReadingCanvas: UIView {
                 }
             }
         }
-        let group = ParagraphFocus.group(centerY: bounds.midY, candidates: candidates,
+        let group = ParagraphFocus.group(centerY: bounds.height * ParagraphFocus.focusYFraction, candidates: candidates,
                                          previousCenter: activeFocusCenter, hysteresis: 12)
         activeFocusCenter = group?.center
         return group
@@ -153,7 +153,7 @@ final class ReadingCanvas: UIView {
         return nil
     }
 
-    private func drawFocusBackgrounds(_ frame: FocusFrame) {
+    private func drawFocusBackgrounds(_ frame: FocusFrame, in context: CGContext) {
         for run in runs {
             var order: [ParagraphFocus.Key] = []
             var rectangles: [ParagraphFocus.Key: CGRect] = [:]
@@ -175,8 +175,16 @@ final class ReadingCanvas: UIView {
                 let strength = frame.weights[key] ?? 0
                 let opacity = ParagraphFocus.backgroundOpacity(for: strength)
                 guard opacity > 0, let rect = rectangles[key] else { continue }
-                focusTint.withAlphaComponent(opacity).setFill()
-                UIBezierPath(roundedRect: rect, cornerRadius: 10).fill()
+                let startColor = focusTint.withAlphaComponent(opacity).cgColor
+                let endColor = focusTint.withAlphaComponent(opacity * 0.08).cgColor
+                guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                                colors: [startColor, endColor] as CFArray,
+                                                locations: [0, 1]) else { continue }
+                context.saveGState()
+                UIBezierPath(roundedRect: rect, cornerRadius: 10).addClip()
+                context.drawLinearGradient(gradient, start: CGPoint(x: rect.minX, y: rect.minY),
+                                           end: CGPoint(x: rect.maxX, y: rect.maxY), options: [])
+                context.restoreGState()
             }
         }
     }
@@ -184,7 +192,7 @@ final class ReadingCanvas: UIView {
     override func draw(_ rect: CGRect) {
         guard let context = UIGraphicsGetCurrentContext() else { return }
         let frame = focusFrame()
-        drawFocusBackgrounds(frame)
+        drawFocusBackgrounds(frame, in: context)
         if let highlight, let run = runs.first(where: { $0.layout.page.index == highlight.page }),
            let index = run.layout.lineIndex(for: highlight), run.range.contains(index) {
             let line = run.layout.lines[index]

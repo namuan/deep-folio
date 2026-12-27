@@ -98,8 +98,6 @@ struct ReaderAppearance: View {
                             .accessibilityIdentifier("autoAppearance")
                         Toggle("Resume context tint", isOn: $preferences.contextTint)
                             .accessibilityIdentifier("contextTintOption")
-                        Toggle("Return gradient", isOn: $preferences.returnSweep)
-                            .accessibilityIdentifier("returnSweep")
                         Toggle("Left-edge brightness", isOn: $preferences.edgeBrightness)
                             .accessibilityIdentifier("edgeBrightness")
                     }

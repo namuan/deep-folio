@@ -23,7 +23,6 @@ struct ReaderView: View {
     let save: (ReadingPosition, ReaderPreferences) -> Void
     let saveStats: (Double, Int) -> Void
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var systemScheme
     @ScaledMetric(relativeTo: .body) private var scale = 1.0
     @State private var position: ReadingPosition
@@ -46,7 +45,6 @@ struct ReaderView: View {
     @State private var stats: ReadingStats
     @State private var visitedPages: Set<Int>
     @State private var activeSince: Date?
-    @State private var sweep = false
     @State private var originalBrightness: CGFloat?
     @State private var dragStartBrightness: CGFloat?
     @State private var appliedBrightness: CGFloat?
@@ -113,7 +111,6 @@ struct ReaderView: View {
                 }
                 ZStack(alignment: .top) {
                     readingArea
-                    if preferences.returnSweep && sweep { returnSweep }
                     if preferences.edgeBrightness { brightnessStrip }
                     if contextTint {
                         contextBanner
@@ -148,11 +145,9 @@ struct ReaderView: View {
         .onAppear {
             activeSince = Date()
             scheduleHide()
-            if preferences.returnSweep { triggerSweep() }
         }
         .onChange(of: position) { old, value in
             visitedPages.insert(index)
-            if preferences.returnSweep && old != value { triggerSweep() }
             if old != value { dismissContext() }
             if preferences.scrolling, reading, old.page == value.page, old.anchor != value.anchor {
                 scrollSave?.cancel()
@@ -252,15 +247,6 @@ struct ReaderView: View {
         .clipped()
         .contentShape(Rectangle())
         .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
-    }
-
-    @ViewBuilder private var returnSweep: some View {
-        LinearGradient(colors: [theme.accent.opacity(0.30), theme.accent.opacity(0)],
-                        startPoint: .leading, endPoint: .trailing)
-            .frame(width: 58)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     private var contextBanner: some View {
@@ -577,18 +563,6 @@ private extension ReaderView {
             guard !Task.isCancelled, chromeVisible, !showingAppearance, !showingContents,
                   !showingFootnotes, lookup == nil, !jumping else { return }
             chromeVisible = false
-        }
-    }
-
-    func triggerSweep() {
-        sweep = true
-        Task {
-            try? await Task.sleep(for: .milliseconds(20))
-            if reduceMotion {
-                sweep = false
-            } else {
-                withAnimation(.easeOut(duration: 0.8)) { sweep = false }
-            }
         }
     }
 
