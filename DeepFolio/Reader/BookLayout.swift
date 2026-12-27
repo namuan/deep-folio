@@ -1,0 +1,205 @@
+import CoreText
+import UIKit
+
+struct Typography: Codable, Equatable {
+    var points: CGFloat = 20
+    var spacing: CGFloat = 1.45
+    var margin: CGFloat = 24
+}
+
+struct Passage: Codable, Equatable {
+    let page: Int
+    let block: Int
+    let offset: Int
+    let sourcePage: Int
+    let rect: CGRect?
+    let context: String
+}
+
+struct ReadingPosition: Codable, Equatable {
+    enum Mode: String, Codable { case pdf, reflow, text }
+    var page: Int
+    var anchor: Passage?
+    var mode = Mode.reflow
+    var originalPage: Int { anchor?.sourcePage ?? page }
+}
+
+struct ReaderPreferences: Codable, Equatable {
+    enum Theme: String, Codable, CaseIterable { case sepia, light, dark }
+    var typography = Typography()
+    var theme = Theme.sepia
+    var scrolling = false
+    var autoAppearance = false
+    var contextTint = true
+    var returnSweep = false
+    var edgeBrightness = false
+
+    init(typography: Typography = Typography(), theme: Theme = .sepia, scrolling: Bool = false,
+         autoAppearance: Bool = false, contextTint: Bool = true, returnSweep: Bool = false,
+         edgeBrightness: Bool = false) {
+        self.typography = typography
+        self.theme = theme
+        self.scrolling = scrolling
+        self.autoAppearance = autoAppearance
+        self.contextTint = contextTint
+        self.returnSweep = returnSweep
+        self.edgeBrightness = edgeBrightness
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case typography, theme, scrolling, autoAppearance, contextTint, returnSweep, edgeBrightness
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        typography = try values.decodeIfPresent(Typography.self, forKey: .typography) ?? Typography()
+        theme = try values.decodeIfPresent(Theme.self, forKey: .theme) ?? .sepia
+        scrolling = try values.decodeIfPresent(Bool.self, forKey: .scrolling) ?? false
+        autoAppearance = try values.decodeIfPresent(Bool.self, forKey: .autoAppearance) ?? false
+        contextTint = try values.decodeIfPresent(Bool.self, forKey: .contextTint) ?? true
+        returnSweep = try values.decodeIfPresent(Bool.self, forKey: .returnSweep) ?? false
+        edgeBrightness = try values.decodeIfPresent(Bool.self, forKey: .edgeBrightness) ?? false
+    }
+}
+
+@MainActor
+final class BookLayout {
+    struct Line {
+        let block: Int
+        let offset: Int
+        let text: String
+        let top: CGFloat
+        let bottom: CGFloat
+        let baseline: CGFloat
+        let indent: CGFloat
+        let drawing: CTLine
+    }
+
+    let page: ReflowPage
+    let lines: [Line]
+    let sheets: [Range<Int>]
+    private let content: [(text: String, starts: [Int])]
+    var height: CGFloat { lines.last?.bottom ?? 0 }
+
+    init(page: ReflowPage, size: CGSize, typography: Typography) {
+        self.page = page
+        content = page.blocks.map(\.joined)
+        var result: [Line] = []
+        var top: CGFloat = 0
+        for (index, block) in page.blocks.enumerated() {
+            let heading = block.role == .heading
+            let points = typography.points * (heading ? 1.32 : 1)
+            let font = UIFont(name: heading ? "Georgia-Bold" : "Georgia", size: points)
+                ?? UIFont.systemFont(ofSize: points)
+            let indent: CGFloat = block.role == .listItem ? 12 : 0
+            let string = NSAttributedString(string: content[index].text, attributes: [
+                .font: font, NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true
+            ])
+            let typesetter = CTTypesetterCreateWithAttributedString(string)
+            if !result.isEmpty { top += round(typography.points * (heading ? 0.9 : 0.55)) }
+            var offset = 0
+            while offset < string.length {
+                let width = max(1, size.width - indent)
+                var count = CTTypesetterSuggestLineBreak(typesetter, offset, width)
+                if count <= 0 {
+                    count = (string.string as NSString).rangeOfComposedCharacterSequence(at: offset).length
+                }
+                let drawing = CTTypesetterCreateLine(typesetter, CFRange(location: offset, length: count))
+                var ascent: CGFloat = 0
+                var descent: CGFloat = 0
+                CTLineGetTypographicBounds(drawing, &ascent, &descent, nil)
+                let height = ceil(max(points * typography.spacing, ascent + descent))
+                let text = (string.string as NSString).substring(with: NSRange(location: offset, length: count))
+                result.append(Line(block: index, offset: offset, text: text, top: top, bottom: top + height,
+                                   baseline: top + (height + ascent - descent) / 2, indent: indent, drawing: drawing))
+                top += height
+                offset += count
+            }
+        }
+        lines = result
+        sheets = Self.paginate(result, blocks: page.blocks, height: size.height)
+    }
+
+    private static func paginate(_ lines: [Line], blocks: [ReflowBlock], height: CGFloat) -> [Range<Int>] {
+        var sheets: [Range<Int>] = []
+        var start = 0
+        while start < lines.count {
+            var end = start + 1
+            while end < lines.count, lines[end].bottom - lines[start].top <= height { end += 1 }
+            if end < lines.count && end - start > 1 {
+                let block = lines[end - 1].block
+                if blocks[block].role == .heading || (lines[end].block == block && lines[end - 2].block != block) {
+                    end -= 1
+                } else if end - start >= 3, lines[end].block == block, lines[end - 3].block == block,
+                          end + 1 == lines.count || lines[end + 1].block != block {
+                    end -= 1
+                }
+                while end > start + 1 && blocks[lines[end - 1].block].role == .heading { end -= 1 }
+            }
+            sheets.append(start..<end)
+            start = end
+        }
+        return sheets
+    }
+
+    func anchor(at lineIndex: Int) -> Passage {
+        let line = lines[lineIndex]
+        let block = content[line.block]
+        let source = block.starts.lastIndex(where: { $0 <= line.offset }).map { page.blocks[line.block].lines[$0] }
+        let snippet = (block.text as NSString).substring(from: line.offset).prefix(32)
+        return Passage(page: page.index, block: line.block, offset: line.offset, sourcePage: source?.page ?? page.index,
+                       rect: source?.bounds, context: String(snippet))
+    }
+
+    func lineIndex(for anchor: Passage) -> Int? {
+        guard anchor.page == page.index, !anchor.context.isEmpty else { return nil }
+        func matches(_ block: Int, _ offset: Int) -> Bool {
+            let value = content[block]
+            let text = value.text as NSString
+            guard offset >= 0, offset < text.length, text.substring(from: offset).hasPrefix(anchor.context),
+                  let sourceIndex = value.starts.lastIndex(where: { $0 <= offset }) else { return false }
+            let source = page.blocks[block].lines[sourceIndex]
+            return source.page == anchor.sourcePage && source.bounds == anchor.rect
+        }
+        func line(_ block: Int, _ offset: Int) -> Int? {
+            lines.lastIndex { $0.block == block && $0.offset <= offset }
+        }
+        if content.indices.contains(anchor.block), matches(anchor.block, anchor.offset) {
+            return line(anchor.block, anchor.offset)
+        }
+        let shifted = content.indices.filter { matches($0, anchor.offset) }
+        if shifted.count == 1 { return line(shifted[0], anchor.offset) }
+        var match: Int?
+        for index in content.indices {
+            let text = content[index].text as NSString
+            var start = 0
+            while start < text.length {
+                let range = text.range(of: anchor.context, range: NSRange(location: start, length: text.length - start))
+                guard range.location != NSNotFound else { break }
+                if matches(index, range.location) {
+                    guard match == nil else { return nil }
+                    match = line(index, range.location)
+                }
+                start = NSMaxRange(range)
+            }
+        }
+        return match
+    }
+
+    func sheet(containing anchor: Passage?) -> Int {
+        guard let anchor, let index = lineIndex(for: anchor) else { return 0 }
+        return sheets.firstIndex { $0.contains(index) } ?? 0
+    }
+
+    func word(at point: CGPoint, sheet: Int) -> String? {
+        guard sheets.indices.contains(sheet) else { return nil }
+        let range = sheets[sheet]
+        let offset = point.y + lines[range.lowerBound].top
+        guard let line = lines[range].first(where: { offset >= $0.top && offset <= $0.bottom }) else { return nil }
+        let x = point.x - line.indent
+        guard x >= 0 else { return nil }
+        let position = CTLineGetStringIndexForPosition(line.drawing, CGPoint(x: x, y: 0))
+        guard position != kCFNotFound, position >= line.offset else { return nil }
+        return WordLookup.word(in: line.text, at: position - line.offset)
+    }
+}

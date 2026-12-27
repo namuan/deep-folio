@@ -1,0 +1,703 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0C71294B0EFECB50122AAE2D /* ReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DE7F18D4C981BC79E13BAC /* ReadingTests.swift */; };
+		0EC102F65BBE593A3149322D /* ReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964DE994507FBA73857E31D6 /* ReaderTests.swift */; };
+		1F69958ACD3CCED50A0B030B /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72375E4BE54753019C62C753 /* LibraryModel.swift */; };
+		21BBF5486F62220AEFA76DC8 /* GRDB.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2F491D98FF527EB2ABAF1C4F /* GRDB.txt */; };
+		27510B1F6E988A1B9A7CAF6E /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E45DC2EFEAA380ED3ACE70D /* LibraryTests.swift */; };
+		2BC5B73C3FCF32A0920AF01C /* DocumentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C3960C6DE2ED25C96EE4671 /* DocumentTests.swift */; };
+		305A3F8D4DE171C2469830F1 /* OriginalPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A18463178D5FD50A4CAFC60 /* OriginalPage.swift */; };
+		3BC3A2B346712FB7AC9D35EA /* ReaderAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A01F2268BC0DEC9AD902806 /* ReaderAppearance.swift */; };
+		3E405B3C930A803BAF9ED717 /* OpenDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 340EA8122030408A487C9396 /* OpenDocument.swift */; };
+		43553EC935394625350868BE /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E5AFA6C91CF3FB113B6F8E /* ReaderView.swift */; };
+		52BC22DDD00CDFDC0EC2E23D /* ReadingFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E8B7D98E80EC0CAF70D0C5 /* ReadingFlow.swift */; };
+		54D25671121449DD4EC808A3 /* LibraryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EB1BD8E26138AE3F801A853 /* LibraryStore.swift */; };
+		623DC7E0DF15E7D59E29B194 /* DeepFolioApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E58001F4947C67CC21EFC4 /* DeepFolioApp.swift */; };
+		66C2B65F1E4A2AE9CB049FE4 /* Evidence-Based-Mobile-PDF-Reader-Spec.pdf in Resources */ = {isa = PBXBuildFile; fileRef = F5DCECF22F1ACFE5330C5FDC /* Evidence-Based-Mobile-PDF-Reader-Spec.pdf */; };
+		829889A8B52E4C7632621EDC /* BookLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5486E4B141A9AF2ECA57500 /* BookLayout.swift */; };
+		848FE5B83974169751801312 /* SampleBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F550839D0A6B857E95EDF14 /* SampleBook.swift */; };
+		A8A0470A7AF7FB50424AF07B /* ReflowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 995BFC79088221541E3B5D2B /* ReflowTests.swift */; };
+		B9ED575BD6D6753394D9B2CD /* ReadingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 317A91E4FC9DB4737F64FA34 /* ReadingFlowTests.swift */; };
+		C3B334A827C6405A4860FF0A /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 75BD496CFCD865D72B5E85CB /* GRDB */; };
+		C4232ED17AC554F2A5F9274B /* ReflowExtraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD4D625A834B506094EA6A48 /* ReflowExtraction.swift */; };
+		C5E68318F0481CD670BDC232 /* ReflowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE8B0F782CE9469116818FDB /* ReflowLayout.swift */; };
+		D512F023FB71FE06A80FB0E1 /* ReflowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5690EB49272DE5C3193892CE /* ReflowView.swift */; };
+		EB79A7EFFEA89FF5F00700F9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01EE601176A287FB3070BA2C /* HomeView.swift */; };
+		EDFA3952965578160155D86E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5AB6AC3F4E1A50EBFE5AE186 /* Assets.xcassets */; };
+		EEFEEE57520B63CB1A6366C2 /* PDFImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7879E047D7DBF73113083F66 /* PDFImport.swift */; };
+		F6F211BB36C3CB0F9AF683E9 /* ReflowPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E97E0B8D3E3618504E1115B /* ReflowPage.swift */; };
+		F6F6F704DA88BDE56139020D /* ReflowEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A72611C7A0935791C35C92 /* ReflowEngine.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3F68E6F28221CDC689330583 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 316AC681613B7F2EE7AFD514 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6571D7B0E8118B6F99956D6;
+			remoteInfo = DeepFolio;
+		};
+		CCFB1AE2480BAEE530B7107E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 316AC681613B7F2EE7AFD514 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A6571D7B0E8118B6F99956D6;
+			remoteInfo = DeepFolio;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01EE601176A287FB3070BA2C /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		1C3960C6DE2ED25C96EE4671 /* DocumentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentTests.swift; sourceTree = "<group>"; };
+		21E8B7D98E80EC0CAF70D0C5 /* ReadingFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingFlow.swift; sourceTree = "<group>"; };
+		2F491D98FF527EB2ABAF1C4F /* GRDB.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = GRDB.txt; sourceTree = "<group>"; };
+		317A91E4FC9DB4737F64FA34 /* ReadingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingFlowTests.swift; sourceTree = "<group>"; };
+		340EA8122030408A487C9396 /* OpenDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenDocument.swift; sourceTree = "<group>"; };
+		3E97E0B8D3E3618504E1115B /* ReflowPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowPage.swift; sourceTree = "<group>"; };
+		4E45DC2EFEAA380ED3ACE70D /* LibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTests.swift; sourceTree = "<group>"; };
+		5690EB49272DE5C3193892CE /* ReflowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowView.swift; sourceTree = "<group>"; };
+		5AB6AC3F4E1A50EBFE5AE186 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		67E5AFA6C91CF3FB113B6F8E /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		6A01F2268BC0DEC9AD902806 /* ReaderAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderAppearance.swift; sourceTree = "<group>"; };
+		72375E4BE54753019C62C753 /* LibraryModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModel.swift; sourceTree = "<group>"; };
+		73DE7F18D4C981BC79E13BAC /* ReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReadingTests.swift; sourceTree = "<group>"; };
+		7879E047D7DBF73113083F66 /* PDFImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFImport.swift; sourceTree = "<group>"; };
+		8F550839D0A6B857E95EDF14 /* SampleBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleBook.swift; sourceTree = "<group>"; };
+		964DE994507FBA73857E31D6 /* ReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderTests.swift; sourceTree = "<group>"; };
+		995BFC79088221541E3B5D2B /* ReflowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowTests.swift; sourceTree = "<group>"; };
+		9A18463178D5FD50A4CAFC60 /* OriginalPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginalPage.swift; sourceTree = "<group>"; };
+		9EB1BD8E26138AE3F801A853 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
+		A50C9BED1ED4E266C5C9190C /* DeepFolioTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DeepFolioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA3ACC8D8285EBBE90C12D90 /* DeepFolio.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DeepFolio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B9BF26DF408EC1998C7FC68A /* DeepFolioUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DeepFolioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D2E58001F4947C67CC21EFC4 /* DeepFolioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFolioApp.swift; sourceTree = "<group>"; };
+		D5486E4B141A9AF2ECA57500 /* BookLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookLayout.swift; sourceTree = "<group>"; };
+		DD4D625A834B506094EA6A48 /* ReflowExtraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowExtraction.swift; sourceTree = "<group>"; };
+		DE8B0F782CE9469116818FDB /* ReflowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowLayout.swift; sourceTree = "<group>"; };
+		E0A72611C7A0935791C35C92 /* ReflowEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReflowEngine.swift; sourceTree = "<group>"; };
+		F55D5C396A88E73EFEAF05FE /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		F5DCECF22F1ACFE5330C5FDC /* Evidence-Based-Mobile-PDF-Reader-Spec.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "Evidence-Based-Mobile-PDF-Reader-Spec.pdf"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8E5930FF4213FCE40241DDC0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C3B334A827C6405A4860FF0A /* GRDB in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		138A297987C838D2FB2111CD /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D2E58001F4947C67CC21EFC4 /* DeepFolioApp.swift */,
+				01EE601176A287FB3070BA2C /* HomeView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		4371A8DDA69D3693E059F6AA /* Documents */ = {
+			isa = PBXGroup;
+			children = (
+				340EA8122030408A487C9396 /* OpenDocument.swift */,
+				7879E047D7DBF73113083F66 /* PDFImport.swift */,
+				DD4D625A834B506094EA6A48 /* ReflowExtraction.swift */,
+				8F550839D0A6B857E95EDF14 /* SampleBook.swift */,
+			);
+			path = Documents;
+			sourceTree = "<group>";
+		};
+		4777D8523213ADE24095FD62 /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				D5486E4B141A9AF2ECA57500 /* BookLayout.swift */,
+				9A18463178D5FD50A4CAFC60 /* OriginalPage.swift */,
+				6A01F2268BC0DEC9AD902806 /* ReaderAppearance.swift */,
+				67E5AFA6C91CF3FB113B6F8E /* ReaderView.swift */,
+				21E8B7D98E80EC0CAF70D0C5 /* ReadingFlow.swift */,
+				5690EB49272DE5C3193892CE /* ReflowView.swift */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		62061C3D4C791EFADAC90DE9 /* DeepFolioUITests */ = {
+			isa = PBXGroup;
+			children = (
+				73DE7F18D4C981BC79E13BAC /* ReadingTests.swift */,
+			);
+			path = DeepFolioUITests;
+			sourceTree = "<group>";
+		};
+		7C44DE2D0DC819AC37B841B5 /* Reflow */ = {
+			isa = PBXGroup;
+			children = (
+				E0A72611C7A0935791C35C92 /* ReflowEngine.swift */,
+				DE8B0F782CE9469116818FDB /* ReflowLayout.swift */,
+				3E97E0B8D3E3618504E1115B /* ReflowPage.swift */,
+			);
+			path = Reflow;
+			sourceTree = "<group>";
+		};
+		8331CF9EE34D81233D1C6761 /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				72375E4BE54753019C62C753 /* LibraryModel.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		8F88464E9431B6A369B462A5 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AA3ACC8D8285EBBE90C12D90 /* DeepFolio.app */,
+				A50C9BED1ED4E266C5C9190C /* DeepFolioTests.xctest */,
+				B9BF26DF408EC1998C7FC68A /* DeepFolioUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		9F83FD7AE1CB024DF589A1EA /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				9EB1BD8E26138AE3F801A853 /* LibraryStore.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		BB5163993529C25C020ADF02 /* DeepFolioTests */ = {
+			isa = PBXGroup;
+			children = (
+				1C3960C6DE2ED25C96EE4671 /* DocumentTests.swift */,
+				4E45DC2EFEAA380ED3ACE70D /* LibraryTests.swift */,
+				964DE994507FBA73857E31D6 /* ReaderTests.swift */,
+				317A91E4FC9DB4737F64FA34 /* ReadingFlowTests.swift */,
+				995BFC79088221541E3B5D2B /* ReflowTests.swift */,
+			);
+			path = DeepFolioTests;
+			sourceTree = "<group>";
+		};
+		C1B1039BC3BBF11FC0CEC2E0 = {
+			isa = PBXGroup;
+			children = (
+				F5DCECF22F1ACFE5330C5FDC /* Evidence-Based-Mobile-PDF-Reader-Spec.pdf */,
+				DA80D1378275BF04E68C0976 /* DeepFolio */,
+				BB5163993529C25C020ADF02 /* DeepFolioTests */,
+				62061C3D4C791EFADAC90DE9 /* DeepFolioUITests */,
+				8F88464E9431B6A369B462A5 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		DA80D1378275BF04E68C0976 /* DeepFolio */ = {
+			isa = PBXGroup;
+			children = (
+				5AB6AC3F4E1A50EBFE5AE186 /* Assets.xcassets */,
+				F55D5C396A88E73EFEAF05FE /* Info.plist */,
+				138A297987C838D2FB2111CD /* App */,
+				4371A8DDA69D3693E059F6AA /* Documents */,
+				8331CF9EE34D81233D1C6761 /* Library */,
+				FFDC14E6C42727655826D537 /* Notices */,
+				9F83FD7AE1CB024DF589A1EA /* Persistence */,
+				4777D8523213ADE24095FD62 /* Reader */,
+				7C44DE2D0DC819AC37B841B5 /* Reflow */,
+			);
+			path = DeepFolio;
+			sourceTree = "<group>";
+		};
+		FFDC14E6C42727655826D537 /* Notices */ = {
+			isa = PBXGroup;
+			children = (
+				2F491D98FF527EB2ABAF1C4F /* GRDB.txt */,
+			);
+			path = Notices;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		51D8048AD78C5F32AB2CE490 /* DeepFolioTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7FEA58B467C1B5B287CC3A76 /* Build configuration list for PBXNativeTarget "DeepFolioTests" */;
+			buildPhases = (
+				6E6DAD41678FB9D874722CB7 /* Sources */,
+				C120240D900F4A7CF27CACFB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5BFD3584E670E0BDD16C07FB /* PBXTargetDependency */,
+			);
+			name = DeepFolioTests;
+			packageProductDependencies = (
+			);
+			productName = DeepFolioTests;
+			productReference = A50C9BED1ED4E266C5C9190C /* DeepFolioTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		A6571D7B0E8118B6F99956D6 /* DeepFolio */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7195980CCC189AF9810CD52D /* Build configuration list for PBXNativeTarget "DeepFolio" */;
+			buildPhases = (
+				C1641DA135AB44EB2F90360E /* Sources */,
+				453D45D9C07212589D853E12 /* Resources */,
+				8E5930FF4213FCE40241DDC0 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DeepFolio;
+			packageProductDependencies = (
+				75BD496CFCD865D72B5E85CB /* GRDB */,
+			);
+			productName = DeepFolio;
+			productReference = AA3ACC8D8285EBBE90C12D90 /* DeepFolio.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A9B985A0352A9CABEDC84049 /* DeepFolioUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6DFE0315BAFD98AFF7EE77E4 /* Build configuration list for PBXNativeTarget "DeepFolioUITests" */;
+			buildPhases = (
+				B05BF8327CD428D2B66BECD1 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				782E2584EBFF5396F2DDB31C /* PBXTargetDependency */,
+			);
+			name = DeepFolioUITests;
+			packageProductDependencies = (
+			);
+			productName = DeepFolioUITests;
+			productReference = B9BF26DF408EC1998C7FC68A /* DeepFolioUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		316AC681613B7F2EE7AFD514 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					51D8048AD78C5F32AB2CE490 = {
+						ProvisioningStyle = Automatic;
+					};
+					A6571D7B0E8118B6F99956D6 = {
+						ProvisioningStyle = Automatic;
+					};
+					A9B985A0352A9CABEDC84049 = {
+						ProvisioningStyle = Automatic;
+						TestTargetID = A6571D7B0E8118B6F99956D6;
+					};
+				};
+			};
+			buildConfigurationList = 0E02774B55D2F7198223F209 /* Build configuration list for PBXProject "DeepFolio" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = C1B1039BC3BBF11FC0CEC2E0;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				6CF7E30C8A6181ECC8E17142 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+			);
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A6571D7B0E8118B6F99956D6 /* DeepFolio */,
+				51D8048AD78C5F32AB2CE490 /* DeepFolioTests */,
+				A9B985A0352A9CABEDC84049 /* DeepFolioUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		453D45D9C07212589D853E12 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EDFA3952965578160155D86E /* Assets.xcassets in Resources */,
+				21BBF5486F62220AEFA76DC8 /* GRDB.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C120240D900F4A7CF27CACFB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				66C2B65F1E4A2AE9CB049FE4 /* Evidence-Based-Mobile-PDF-Reader-Spec.pdf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6E6DAD41678FB9D874722CB7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2BC5B73C3FCF32A0920AF01C /* DocumentTests.swift in Sources */,
+				27510B1F6E988A1B9A7CAF6E /* LibraryTests.swift in Sources */,
+				0EC102F65BBE593A3149322D /* ReaderTests.swift in Sources */,
+				B9ED575BD6D6753394D9B2CD /* ReadingFlowTests.swift in Sources */,
+				A8A0470A7AF7FB50424AF07B /* ReflowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B05BF8327CD428D2B66BECD1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0C71294B0EFECB50122AAE2D /* ReadingTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C1641DA135AB44EB2F90360E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				829889A8B52E4C7632621EDC /* BookLayout.swift in Sources */,
+				623DC7E0DF15E7D59E29B194 /* DeepFolioApp.swift in Sources */,
+				EB79A7EFFEA89FF5F00700F9 /* HomeView.swift in Sources */,
+				1F69958ACD3CCED50A0B030B /* LibraryModel.swift in Sources */,
+				54D25671121449DD4EC808A3 /* LibraryStore.swift in Sources */,
+				3E405B3C930A803BAF9ED717 /* OpenDocument.swift in Sources */,
+				305A3F8D4DE171C2469830F1 /* OriginalPage.swift in Sources */,
+				EEFEEE57520B63CB1A6366C2 /* PDFImport.swift in Sources */,
+				3BC3A2B346712FB7AC9D35EA /* ReaderAppearance.swift in Sources */,
+				43553EC935394625350868BE /* ReaderView.swift in Sources */,
+				52BC22DDD00CDFDC0EC2E23D /* ReadingFlow.swift in Sources */,
+				F6F6F704DA88BDE56139020D /* ReflowEngine.swift in Sources */,
+				C4232ED17AC554F2A5F9274B /* ReflowExtraction.swift in Sources */,
+				C5E68318F0481CD670BDC232 /* ReflowLayout.swift in Sources */,
+				F6F211BB36C3CB0F9AF683E9 /* ReflowPage.swift in Sources */,
+				D512F023FB71FE06A80FB0E1 /* ReflowView.swift in Sources */,
+				848FE5B83974169751801312 /* SampleBook.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5BFD3584E670E0BDD16C07FB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6571D7B0E8118B6F99956D6 /* DeepFolio */;
+			targetProxy = CCFB1AE2480BAEE530B7107E /* PBXContainerItemProxy */;
+		};
+		782E2584EBFF5396F2DDB31C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A6571D7B0E8118B6F99956D6 /* DeepFolio */;
+			targetProxy = 3F68E6F28221CDC689330583 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		25E1387F4EC5AD84F7694F37 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DeepFolio/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Deep Folio";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		3ACBEDBCD195315E1790544E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 5;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.5.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		3E0D06D086AD3A213478B41D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = DeepFolio;
+			};
+			name = Debug;
+		};
+		47467B6A416EDBA8F240A298 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = DeepFolio/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Deep Folio";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8D144F039ED1F0E05281C2B9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepFolio.app/DeepFolio";
+			};
+			name = Release;
+		};
+		8F1C2E1F9E7664DF60B6F406 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = DeepFolio;
+			};
+			name = Release;
+		};
+		C7B2B161C503E536721C807A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 5;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.5.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		FAB4FFC16C977E7E02E1F94A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.deepfolio.reader.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DeepFolio.app/DeepFolio";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0E02774B55D2F7198223F209 /* Build configuration list for PBXProject "DeepFolio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3ACBEDBCD195315E1790544E /* Debug */,
+				C7B2B161C503E536721C807A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6DFE0315BAFD98AFF7EE77E4 /* Build configuration list for PBXNativeTarget "DeepFolioUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3E0D06D086AD3A213478B41D /* Debug */,
+				8F1C2E1F9E7664DF60B6F406 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7195980CCC189AF9810CD52D /* Build configuration list for PBXNativeTarget "DeepFolio" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				47467B6A416EDBA8F240A298 /* Debug */,
+				25E1387F4EC5AD84F7694F37 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		7FEA58B467C1B5B287CC3A76 /* Build configuration list for PBXNativeTarget "DeepFolioTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FAB4FFC16C977E7E02E1F94A /* Debug */,
+				8D144F039ED1F0E05281C2B9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		6CF7E30C8A6181ECC8E17142 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 7.12.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		75BD496CFCD865D72B5E85CB /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6CF7E30C8A6181ECC8E17142 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 316AC681613B7F2EE7AFD514 /* Project object */;
+}

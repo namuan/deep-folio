@@ -1,0 +1,301 @@
+import XCTest
+
+final class ReadingTests: XCTestCase {
+    @MainActor
+    func testSampleComparisonAndScanFallback() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        let sample = app.buttons["sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        capture("Home")
+        sample.tap()
+        let next = app.buttons["next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["previous"].isEnabled)
+        XCTAssertTrue(app.segmentedControls.buttons["Reflow"].isSelected)
+        reveal(app)
+        app.segmentedControls.buttons["PDF"].tap()
+        reveal(app)
+        app.buttons["bounds"].tap()
+        capture("Line bounds")
+        reveal(app)
+        app.segmentedControls.buttons["Text"].tap()
+        capture("Text")
+        XCTAssertTrue(app.staticTexts["extraction"].label.contains("The quiet hour"))
+        reveal(app)
+        app.buttons["next"].tap()
+        XCTAssertTrue(app.staticTexts["extraction"].label.contains("Two columns"))
+        reveal(app)
+        app.buttons["next"].tap()
+        XCTAssertFalse(app.buttons["next"].isEnabled)
+        XCTAssertTrue(app.staticTexts["No selectable text"].exists)
+        reveal(app)
+        app.buttons["Show original"].tap()
+        XCTAssertTrue(app.segmentedControls.buttons["PDF"].isSelected)
+        reveal(app)
+        app.buttons["previous"].tap()
+        XCTAssertTrue(app.buttons["next"].isEnabled)
+        reveal(app)
+        app.buttons["Page 2 of 3"].tap()
+        let field = app.alerts.textFields.firstMatch
+        field.tap()
+        field.typeText("1")
+        app.alerts.buttons["Go"].tap()
+        XCTAssertTrue(app.buttons["Page 1 of 3"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["previous"].isEnabled)
+        reveal(app)
+        app.buttons["close"].tap()
+        XCTAssertTrue(app.buttons["book"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testReflowAndOriginalStayOnTheSameSourcePage() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        let sample = app.buttons["sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        sample.tap()
+        let reflow = app.segmentedControls.buttons["Reflow"]
+        XCTAssertTrue(reflow.waitForExistence(timeout: 5))
+        reflow.tap()
+        XCTAssertTrue(app.staticTexts["The quiet hour"].waitForExistence(timeout: 4))
+        let first = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six' AND label ENDSWITH 'the bakery.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 4))
+        capture("Reflow")
+        reveal(app)
+        app.buttons["next"].tap()
+        let left = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First, read' AND label ENDSWITH 'turns east.'")).firstMatch
+        XCTAssertTrue(left.waitForExistence(timeout: 4))
+        XCTAssertFalse(first.exists)
+        capture("Reflow columns")
+        reveal(app)
+        app.segmentedControls.buttons["PDF"].tap()
+        XCTAssertTrue(app.buttons["Page 2 of 3"].exists)
+        reveal(app)
+        reflow.tap()
+        reveal(app)
+        app.buttons["next"].tap()
+        XCTAssertTrue(app.staticTexts["Original · No selectable text"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Page 3 of 3"].exists)
+        XCTAssertFalse(left.exists)
+        reveal(app)
+        app.buttons["previous"].tap()
+        XCTAssertTrue(left.waitForExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testBookshelfPersistsProgressUntilConfirmedRemoval() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        let sample = app.buttons["sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        sample.tap()
+        let next = app.buttons["next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5))
+        reveal(app)
+        app.segmentedControls.buttons["PDF"].tap()
+        reveal(app)
+        app.buttons["next"].tap()
+        XCTAssertTrue(app.buttons["Page 2 of 3"].exists)
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Page 2 of 3"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.segmentedControls.buttons["PDF"].isSelected)
+        reveal(app)
+        app.buttons["close"].tap()
+        app.terminate()
+        app.launch()
+        let book = app.buttons["book"]
+        XCTAssertTrue(book.waitForExistence(timeout: 8))
+        XCTAssertTrue(book.label.contains("Page 2 of 3"))
+        capture("Bookshelf")
+        book.tap()
+        XCTAssertTrue(app.buttons["Page 2 of 3"].waitForExistence(timeout: 4))
+        reveal(app)
+        app.segmentedControls.buttons["Text"].tap()
+        XCTAssertTrue(app.staticTexts["extraction"].label.contains("Two columns"))
+        reveal(app)
+        app.buttons["close"].tap()
+        let remove = app.buttons["remove"]
+        XCTAssertTrue(remove.waitForExistence(timeout: 3))
+        remove.tap()
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(book.exists)
+        remove.tap()
+        app.buttons["Remove book"].tap()
+        XCTAssertTrue(sample.waitForExistence(timeout: 4))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        XCTAssertFalse(book.exists)
+    }
+
+    @MainActor
+    func testPagesAppearanceAndPassageRestoration() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        XCTAssertTrue(app.staticTexts["The quiet hour"].waitForExistence(timeout: 5))
+        reveal(app)
+        app.buttons["appearance"].tap()
+        app.buttons["Dark"].tap()
+        for _ in 0..<5 { app.buttons["larger"].tap() }
+        capture("Appearance")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["sheetCounter"].waitForExistence(timeout: 4))
+        let initial = app.staticTexts["sheetCounter"].label
+        app.swipeLeft()
+        let changed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label != %@", initial),
+            object: app.staticTexts["sheetCounter"]
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed)
+        let current = app.staticTexts["sheetCounter"].label
+        let ending = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Text view.'")).firstMatch
+        XCTAssertTrue(ending.waitForExistence(timeout: 3))
+        capture("Dark page")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(app.staticTexts["sheetCounter"], initial))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(waitForLabel(app.staticTexts["sheetCounter"], current))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Compare'")).firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(ending.waitForExistence(timeout: 4))
+        reveal(app)
+        app.segmentedControls.buttons["PDF"].tap()
+        reveal(app)
+        app.segmentedControls.buttons["Reflow"].tap()
+        XCTAssertTrue(waitForLabel(app.staticTexts["sheetCounter"], current))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["sheetCounter"].waitForExistence(timeout: 8))
+        XCTAssertTrue(waitForLabel(app.staticTexts["sheetCounter"], current))
+        reveal(app)
+        app.buttons["appearance"].tap()
+        app.segmentedControls.buttons["Scroll"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.scrollViews["continuous"].waitForExistence(timeout: 4))
+        for _ in 0..<6 where !app.buttons["Page 2 of 3"].exists {
+            app.swipeUp()
+        }
+        XCTAssertTrue(app.buttons["Page 2 of 3"].waitForExistence(timeout: 6))
+        capture("Continuous reading")
+        reveal(app)
+        app.buttons["appearance"].tap()
+        app.segmentedControls.buttons["Paged"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.staticTexts["sheetCounter"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testImmersiveChromeContentsAppearanceAndResumeTint() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        XCTAssertTrue(app.staticTexts["The quiet hour"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["chapterProgressBar"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["chapterStatus"].label.contains("The quiet hour"))
+        reveal(app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["next"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["chapterProgressBar"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 3))
+        app.buttons["contents"].tap()
+        XCTAssertTrue(app.buttons["Page 2"].waitForExistence(timeout: 3))
+        app.buttons["Page 2"].tap()
+        XCTAssertTrue(app.buttons["Page 2 of 3"].waitForExistence(timeout: 4))
+        reveal(app)
+        app.buttons["appearance"].tap()
+        XCTAssertTrue(app.switches["autoAppearance"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.switches["contextTintOption"].exists)
+        XCTAssertTrue(app.switches["returnSweep"].exists)
+        XCTAssertTrue(app.switches["edgeBrightness"].exists)
+        XCTAssertTrue(app.staticTexts["readingFocusGuidance"].exists)
+        let sweep = app.switches["returnSweep"]
+        if !sweep.isHittable { app.swipeUp() }
+        sweep.tap()
+        XCTAssertEqual(sweep.value as? String, "1")
+        let brightness = app.switches["edgeBrightness"]
+        if !brightness.isHittable { app.swipeUp() }
+        brightness.tap()
+        XCTAssertEqual(brightness.value as? String, "1")
+        capture("Reading settings")
+        app.buttons["Done"].tap()
+        app.terminate()
+        app.launch()
+        let tint = app.buttons["contextTint"]
+        XCTAssertTrue(tint.waitForExistence(timeout: 8))
+        XCTAssertEqual(app.buttons["Page 2 of 3"].label, "Page 2 of 3")
+        tint.tap()
+        XCTAssertTrue(tint.waitForNonExistence(timeout: 2))
+        reveal(app)
+        app.buttons["close"].tap()
+        XCTAssertTrue(app.buttons["book"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testWordLookupCardOutsideTapDismisses() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        let paragraph = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six' AND label CONTAINS 'bakery.'")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        paragraph.doubleTap()
+        let close = app.buttons["closeLookup"]
+        XCTAssertTrue(close.waitForExistence(timeout: 4))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testChromeHidesAutomaticallyWhileProgressLineStays() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launchEnvironment["TEST_AUTO_HIDE"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["next"].waitForNonExistence(timeout: 9))
+        XCTAssertTrue(app.descendants(matching: .any)["chapterProgressBar"].exists)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 3))
+    }
+
+    @MainActor
+    private func waitForLabel(_ element: XCUIElement, _ expected: String, timeout: TimeInterval = 4) -> Bool {
+        let expectation = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label == %@", expected),
+            object: element
+        )
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    @MainActor
+    private func reveal(_ app: XCUIApplication) {
+        for _ in 0..<3 {
+            if app.buttons["next"].exists { return }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor
+    private func capture(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
