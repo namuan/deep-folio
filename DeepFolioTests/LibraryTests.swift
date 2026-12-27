@@ -131,4 +131,35 @@ final class LibraryTests: XCTestCase {
         XCTAssertThrowsError(try OpenDocument(file: file, book: item))
         XCTAssertTrue(try XCTUnwrap(PDFDocument(url: file)).isLocked)
     }
+
+    func testTagsNormalizePersistAndCascadeOnBookRemoval() async throws {
+        let store = try LibraryStore(root: root)
+        let firstSource = base.appending(path: "first-tagged.pdf")
+        let secondSource = base.appending(path: "second-tagged.pdf")
+        let firstDocument = try XCTUnwrap(PDFDocument(data: SampleBook.make()))
+        var firstAttributes = firstDocument.documentAttributes ?? [:]
+        firstAttributes[PDFDocumentAttribute.titleAttribute] = "First tagged book"
+        firstDocument.documentAttributes = firstAttributes
+        try XCTUnwrap(firstDocument.dataRepresentation()).write(to: firstSource)
+        let secondDocument = try XCTUnwrap(PDFDocument(data: SampleBook.make()))
+        var secondAttributes = secondDocument.documentAttributes ?? [:]
+        secondAttributes[PDFDocumentAttribute.titleAttribute] = "Second tagged book"
+        secondDocument.documentAttributes = secondAttributes
+        try XCTUnwrap(secondDocument.dataRepresentation()).write(to: secondSource)
+        let first = try await store.importPDF(firstSource)
+        let second = try await store.importPDF(secondSource)
+        XCTAssertNotEqual(first.id, second.id)
+        try await store.setTags([" Reading ", "research", "reading", "", " Research "], for: first.id)
+        try await store.setTags(["Archive"], for: second.id)
+        let firstTags = try await store.tags(for: first.id)
+        XCTAssertEqual(firstTags, ["Reading", "research"])
+        let restarted = try LibraryStore(root: root)
+        let index = try await restarted.tagIndex()
+        XCTAssertEqual(index[first.id], ["Reading", "research"])
+        XCTAssertEqual(index[second.id], ["Archive"])
+        try await restarted.remove(first)
+        let afterDelete = try await restarted.tagIndex()
+        XCTAssertNil(afterDelete[first.id])
+        XCTAssertEqual(afterDelete[second.id], ["Archive"])
+    }
 }

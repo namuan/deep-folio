@@ -166,6 +166,6 @@ enum BrightnessControl {
     }
 
     static func shouldRestore(current: CGFloat, applied: CGFloat) -> Bool {
-        abs(current - applied) < 0.015
+        abs(current - applied) < 0.002
     }
 }

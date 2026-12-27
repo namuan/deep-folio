@@ -105,7 +105,8 @@ final class ReadingFlowTests: XCTestCase {
         XCTAssertEqual(BrightnessControl.adjusted(from: 0.5, drag: 1000, height: 100), 0.05, accuracy: 0.0001)
         XCTAssertEqual(BrightnessControl.adjusted(from: 0.9, drag: -1000, height: 100), 1, accuracy: 0.0001)
         XCTAssertTrue(BrightnessControl.shouldRestore(current: 0.57, applied: 0.57))
-        XCTAssertTrue(BrightnessControl.shouldRestore(current: 0.58, applied: 0.57))
+        XCTAssertTrue(BrightnessControl.shouldRestore(current: 0.571, applied: 0.57))
+        XCTAssertFalse(BrightnessControl.shouldRestore(current: 0.58, applied: 0.57))
         XCTAssertFalse(BrightnessControl.shouldRestore(current: 0.80, applied: 0.57))
     }
 

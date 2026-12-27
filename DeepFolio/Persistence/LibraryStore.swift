@@ -77,6 +77,16 @@ actor LibraryStore {
                 );
                 """)
         }
+        migrator.registerMigration("book-tags-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE bookTag (
+                    bookID TEXT NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+                    name TEXT NOT NULL COLLATE NOCASE CHECK (length(trim(name)) > 0),
+                    PRIMARY KEY(bookID, name)
+                ) WITHOUT ROWID;
+                CREATE INDEX bookTagName ON bookTag(name COLLATE NOCASE);
+                """)
+        }
         try migrator.migrate(database)
         let records = try database.read { try Book.fetchAll($0) }
         for record in records where record.staged != nil {
@@ -98,6 +108,43 @@ actor LibraryStore {
 
     func books() throws -> [Book] {
         try database.read { try Book.order(Column("touched").desc).fetchAll($0) }
+    }
+
+    func tags(for bookID: String) throws -> [String] {
+        try database.read { db in
+            try String.fetchAll(db, sql: "SELECT name FROM bookTag WHERE bookID = ? ORDER BY name COLLATE NOCASE", arguments: [bookID])
+        }
+    }
+
+    func tagIndex() throws -> [String: [String]] {
+        try database.read { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT bookID, name FROM bookTag ORDER BY name COLLATE NOCASE, bookID")
+            var index: [String: [String]] = [:]
+            for row in rows {
+                let bookID: String = row["bookID"]
+                let name: String = row["name"]
+                index[bookID, default: []].append(name)
+            }
+            return index
+        }
+    }
+
+    func setTags(_ tags: [String], for bookID: String) throws {
+        var normalized: [String] = []
+        var seen: Set<String> = []
+        for raw in tags {
+            let name = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !name.isEmpty, seen.insert(name.lowercased()).inserted else { continue }
+            normalized.append(name)
+        }
+        normalized.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+        try database.write { db in
+            guard try Book.fetchOne(db, key: bookID) != nil else { return }
+            try db.execute(sql: "DELETE FROM bookTag WHERE bookID = ?", arguments: [bookID])
+            for name in normalized {
+                try db.execute(sql: "INSERT OR IGNORE INTO bookTag (bookID, name) VALUES (?, ?)", arguments: [bookID, name])
+            }
+        }
     }
 
     func importPDF(_ source: URL) throws -> Book {

@@ -86,6 +86,42 @@ final class ReadingTests: XCTestCase {
     }
 
     @MainActor
+    func testSourcePagePeekDismissalPreservesReflowPosition() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        let sample = app.buttons["sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        sample.tap()
+        let paragraph = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six' AND label ENDSWITH 'the bakery.'")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        reveal(app)
+        let source = app.buttons["sourcePeek"]
+        XCTAssertTrue(source.waitForExistence(timeout: 3))
+        source.tap()
+        XCTAssertTrue(app.staticTexts["Source page 1"].waitForExistence(timeout: 4))
+        let close = app.buttons["closeSourcePeek"]
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.segmentedControls.buttons["Reflow"].isSelected)
+        XCTAssertTrue(app.buttons["Page 1 of 3"].exists)
+        app.buttons["Page 1 of 3"].tap()
+        let pageField = app.alerts.textFields.firstMatch
+        pageField.tap()
+        pageField.typeText("2")
+        app.alerts.buttons["Go"].tap()
+        let pageTwo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First, read' AND label ENDSWITH 'turns east.'")).firstMatch
+        XCTAssertTrue(pageTwo.waitForExistence(timeout: 4))
+        let pageTwoSource = app.buttons["sourcePeek"]
+        pageTwoSource.tap()
+        XCTAssertTrue(app.staticTexts["Source page 2"].waitForExistence(timeout: 4))
+        app.buttons["closeSourcePeek"].tap()
+        XCTAssertTrue(pageTwo.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Page 2 of 3"].exists)
+    }
+
+    @MainActor
     func testBookshelfPersistsProgressUntilConfirmedRemoval() {
         let app = XCUIApplication()
         app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
@@ -131,6 +167,36 @@ final class ReadingTests: XCTestCase {
         app.launch()
         XCTAssertTrue(sample.waitForExistence(timeout: 8))
         XCTAssertFalse(book.exists)
+    }
+
+    @MainActor
+    func testShelfTagsCanBeEditedFilteredAndRestored() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        let sample = app.buttons["sample"]
+        XCTAssertTrue(sample.waitForExistence(timeout: 8))
+        sample.tap()
+        XCTAssertTrue(app.staticTexts["The quiet hour"].waitForExistence(timeout: 5))
+        reveal(app)
+        app.buttons["close"].tap()
+        let editTags = app.buttons["editTags"]
+        XCTAssertTrue(editTags.waitForExistence(timeout: 5))
+        editTags.tap()
+        let input = app.textFields["tagInput"]
+        XCTAssertTrue(input.waitForExistence(timeout: 3))
+        input.tap()
+        input.typeText("Reading, Research")
+        app.buttons["saveTags"].tap()
+        XCTAssertTrue(app.staticTexts["bookTag-Reading"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["filter-Research"].exists)
+        app.buttons["filter-Research"].tap()
+        XCTAssertTrue(app.buttons["book"].waitForExistence(timeout: 3))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["bookTag-Reading"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.buttons["filter-Research"].exists)
+        app.buttons["filter-all"].tap()
     }
 
     @MainActor
@@ -256,6 +322,26 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 4))
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 3))
+    }
+
+    @MainActor
+    func testReflowCanvasRemainsAfterChromeToggle() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        let paragraph = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six' AND label ENDSWITH 'the bakery.'")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        capture("Canvas with chrome")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["next"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 3))
+        capture("Canvas without chrome")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 3))
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 3))
+        capture("Canvas after chrome returns")
     }
 
     @MainActor

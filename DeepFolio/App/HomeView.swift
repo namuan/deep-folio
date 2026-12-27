@@ -11,6 +11,7 @@ struct HomeView: View {
     @State private var library = LibraryModel()
     @State private var picking = false
     @State private var removing: Book?
+    @State private var editingTagsFor: Book?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,10 +39,21 @@ struct HomeView: View {
                             Text("ON THIS IPHONE  ·  \(library.books.count)")
                                 .font(.caption.weight(.semibold)).tracking(1.4)
                                 .foregroundStyle(Paper.ochre)
-                            LazyVStack(spacing: 16) {
-                                ForEach(library.books) { book in
-                                    BookRow(book: book, store: store, open: { library.open(book) }, remove: { removing = book })
-                                    Divider()
+                            if !library.availableTags.isEmpty {
+                                TagFilterBar(tags: library.availableTags, selected: library.selectedTag) { library.selectedTag = $0 }
+                            }
+                            if library.visibleBooks.isEmpty {
+                                Text("No books with this tag")
+                                    .foregroundStyle(Paper.ink.opacity(0.8))
+                                    .frame(maxWidth: .infinity, minHeight: 100)
+                            } else {
+                                LazyVStack(spacing: 16) {
+                                    ForEach(library.visibleBooks) { book in
+                                        BookRow(book: book, tags: library.tagsByBook[book.id] ?? [], store: store,
+                                                open: { library.open(book) }, editTags: { editingTagsFor = book },
+                                                remove: { removing = book })
+                                        Divider()
+                                    }
                                 }
                             }
                         }
@@ -64,6 +76,14 @@ struct HomeView: View {
         .fileImporter(isPresented: $picking, allowedContentTypes: [.pdf]) { result in
             do { library.receive(try result.get()) }
             catch { library.report(error) }
+        }
+        .sheet(item: $editingTagsFor) { book in
+            TagEditor(tags: library.tagsByBook[book.id] ?? []) { tags in
+                Task {
+                    await library.setTags(tags, for: book)
+                    editingTagsFor = nil
+                }
+            }
         }
         .fullScreenCover(item: $library.session, onDismiss: { Task { await library.refresh() } }) { reading in
             ReaderView(session: reading, close: library.close, save: { position, preferences in
@@ -138,8 +158,10 @@ struct HomeView: View {
 
 private struct BookRow: View {
     let book: Book
+    let tags: [String]
     let store: LibraryStore
     let open: () -> Void
+    let editTags: () -> Void
     let remove: () -> Void
     @State private var cover: UIImage?
 
@@ -167,6 +189,17 @@ private struct BookRow: View {
                         } else {
                             Text("Password required").font(.subheadline)
                         }
+                        if !tags.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(tags, id: \.self) { tag in
+                                    Text(tag)
+                                        .font(.caption.weight(.medium))
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(Paper.ink.opacity(0.08), in: Capsule())
+                                        .accessibilityIdentifier("bookTag-\(tag)")
+                                }
+                            }
+                        }
                     }
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,6 +208,11 @@ private struct BookRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("book")
+            Button(action: editTags) {
+                Image(systemName: "tag").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Edit tags for \(book.title)")
+            .accessibilityIdentifier("editTags")
             Button(action: remove) {
                 Image(systemName: "trash").frame(width: 44, height: 44)
             }
@@ -183,6 +221,71 @@ private struct BookRow: View {
         }
         .task(id: book.id) {
             if let data = try? await store.cover(for: book), !Task.isCancelled { cover = UIImage(data: data) }
+        }
+    }
+}
+
+private struct TagFilterBar: View {
+    let tags: [String]
+    let selected: String?
+    let select: (String?) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Button { select(nil) } label: {
+                    Text("All")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(selected == nil ? Paper.ink : Paper.ink.opacity(0.08), in: Capsule())
+                        .foregroundStyle(selected == nil ? .white : Paper.ink)
+                }
+                .accessibilityIdentifier("filter-all")
+                ForEach(tags, id: \.self) { tag in
+                    Button { select(tag) } label: {
+                        Text(tag)
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .background(selected?.localizedCaseInsensitiveCompare(tag) == .orderedSame ? Paper.ink : Paper.ink.opacity(0.08), in: Capsule())
+                            .foregroundStyle(selected?.localizedCaseInsensitiveCompare(tag) == .orderedSame ? .white : Paper.ink)
+                    }
+                    .accessibilityIdentifier("filter-\(tag)")
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+private struct TagEditor: View {
+    let save: ([String]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var value: String
+
+    init(tags: [String], save: @escaping ([String]) -> Void) {
+        self.save = save
+        _value = State(initialValue: tags.joined(separator: ", "))
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("e.g. Read next, Research", text: $value)
+                    .accessibilityIdentifier("tagInput")
+                Text("Separate tags with commas. Tags stay on this iPhone.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            .navigationTitle("Edit tags")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save(value.components(separatedBy: ",")) }
+                        .accessibilityIdentifier("saveTags")
+                }
+            }
         }
     }
 }

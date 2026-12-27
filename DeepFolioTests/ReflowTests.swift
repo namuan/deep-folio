@@ -39,6 +39,14 @@ final class ReflowTests: XCTestCase {
         XCTAssertTrue(scan.blocks.isEmpty)
     }
 
+    func testEmptyCachedReflowPageUsesOriginalFallback() async throws {
+        let (store, book) = try await imported(SampleBook.make())
+        try store.cache(ReflowPage(index: 1, bounds: .zero), for: book.id)
+        let page = try await ReflowEngine(store: store, book: book).readingPage(at: 1)
+        XCTAssertEqual(page.fallback, .noText)
+        XCTAssertTrue(page.blocks.isEmpty)
+    }
+
     func testRepeatedMarginsAndCrossPageJoinsRespectSourcePages() async throws {
         let (store, book) = try await imported(fixture())
         let engine = ReflowEngine(store: store, book: book)

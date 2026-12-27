@@ -33,6 +33,8 @@ final class LibraryModel {
 
     private(set) var store: LibraryStore?
     private(set) var books: [Book] = []
+    private(set) var tagsByBook: [String: [String]] = [:]
+    var selectedTag: String?
     private(set) var importing: Task<Void, Never>?
     private(set) var loading = true
     var session: Session?
@@ -40,6 +42,17 @@ final class LibraryModel {
     var message: String?
     private var unlocked: Session?
     private var incoming: [URL] = []
+
+    var availableTags: [String] {
+        Set(tagsByBook.values.flatMap { $0 }).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    var visibleBooks: [Book] {
+        guard let selectedTag else { return books }
+        return books.filter { book in
+            tagsByBook[book.id, default: []].contains { $0.localizedCaseInsensitiveCompare(selectedTag) == .orderedSame }
+        }
+    }
 
     private var root: URL {
         #if DEBUG
@@ -57,6 +70,7 @@ final class LibraryModel {
             let directory = root
             let library = try await Task.detached { try LibraryStore(root: directory) }.value
             books = try await library.books()
+            tagsByBook = try await library.tagIndex()
             store = library
             if incoming.isEmpty, let id = try library.activeBookID() {
                 if let item = books.first(where: { $0.id == id && !$0.locked }),
@@ -102,6 +116,7 @@ final class LibraryModel {
                     item = try await store.importPDF(sample)
                 }
                 books = try await store.books()
+                tagsByBook = try await store.tagIndex()
                 if !Task.isCancelled && incoming.isEmpty { open(item) }
             } catch is CancellationError {
                 return
@@ -152,9 +167,25 @@ final class LibraryModel {
 
     func refresh() async {
         guard let store else { return }
-        do { books = try await store.books() }
-        catch { report(error) }
+        do {
+            books = try await store.books()
+            tagsByBook = try await store.tagIndex()
+            if let selectedTag, !availableTags.contains(where: { $0.localizedCaseInsensitiveCompare(selectedTag) == .orderedSame }) {
+                self.selectedTag = nil
+            }
+        } catch { report(error) }
         receiveNext()
+    }
+
+    func setTags(_ tags: [String], for item: Book) async {
+        guard let store else { return }
+        do {
+            try await store.setTags(tags, for: item.id)
+            tagsByBook = try await store.tagIndex()
+            if let selectedTag, !availableTags.contains(where: { $0.localizedCaseInsensitiveCompare(selectedTag) == .orderedSame }) {
+                self.selectedTag = nil
+            }
+        } catch { report(error) }
     }
 
     func remove(_ item: Book) async {

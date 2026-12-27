@@ -40,6 +40,7 @@ actor ReflowEngine {
                 current.blocks[current.blocks.count - 1].lines += next.blocks[0].lines
             }
         }
+        if current.blocks.isEmpty { current.fallback = .noText }
         return current
     }
 

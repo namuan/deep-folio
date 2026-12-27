@@ -51,6 +51,9 @@ struct ReaderView: View {
     @State private var dragStartBrightness: CGFloat?
     @State private var appliedBrightness: CGFloat?
     @State private var showBrightness = false
+    @State private var showingSourcePeek = false
+    @State private var sourcePeekPage = 0
+    @AccessibilityFocusState private var sourcePeekFocused: Bool
 
     init(session: LibraryModel.Session, close: @escaping () -> Void,
          save: @escaping (ReadingPosition, ReaderPreferences) -> Void,
@@ -171,6 +174,9 @@ struct ReaderView: View {
         .onChange(of: chromeVisible) { _, visible in
             if visible { scheduleHide() } else { hideTask?.cancel() }
         }
+        .onChange(of: showingSourcePeek) { _, showing in
+            if showing { hideTask?.cancel() }
+        }
         .onChange(of: showingAppearance) { _, showing in
             if showing { hideTask?.cancel() } else if chromeVisible { scheduleHide() }
         }
@@ -200,6 +206,25 @@ struct ReaderView: View {
         .tint(theme.ink)
         .background(theme.background.ignoresSafeArea())
         .preferredColorScheme(preferences.autoAppearance ? nil : (theme == .dark ? ColorScheme.dark : ColorScheme.light))
+        .sheet(isPresented: $showingSourcePeek, onDismiss: {
+            sourcePeekFocused = true
+            if chromeVisible { scheduleHide() }
+        }) {
+            NavigationStack {
+                OriginalPage(pdf: book.pdf, index: $sourcePeekPage, lines: [])
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .navigationTitle("Source page \(sourcePeekPage + 1)")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Close") { showingSourcePeek = false }
+                                .accessibilityIdentifier("closeSourcePeek")
+                        }
+                    }
+            }
+            .presentationDetents([.large])
+            .accessibilityIdentifier("sourcePeekView")
+        }
         .sheet(isPresented: $showingAppearance) { ReaderAppearance(preferences: $preferences) }
         .sheet(isPresented: $showingContents) {
             TableOfContentsView(chapters: book.chapters, bookTitle: book.title,
@@ -366,6 +391,18 @@ struct ReaderView: View {
                     Text("Page \(index + 1) of \(book.pdf.pageCount)").font(.subheadline.monospacedDigit())
                 }
                 .accessibilityHint("Jump to a PDF page")
+                if position.mode != .pdf {
+                    Button {
+                        sourcePeekPage = position.originalPage
+                        showingSourcePeek = true
+                    } label: {
+                        Label("Source page", systemImage: "doc.viewfinder")
+                            .font(.caption2.weight(.semibold))
+                    }
+                    .accessibilityLabel("Peek source page")
+                    .accessibilityIdentifier("sourcePeek")
+                    .accessibilityFocused($sourcePeekFocused)
+                }
                 if paged, let count = layout?.sheets.count, count > 1 {
                     Text("Screen \(sheet + 1) of \(count)")
                         .font(.caption.monospacedDigit()).foregroundStyle(theme.accent)
@@ -477,6 +514,8 @@ struct ReaderView: View {
                                 }
                         )
                 }
+            } else {
+                original
             }
         } else {
             ProgressView("Preparing page…")

@@ -15,6 +15,11 @@ final class ReadingCanvas: UIView {
     var highlight: Passage?
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
 
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        setNeedsDisplay()
+    }
+
     func word(at point: CGPoint) -> String? {
         for run in runs {
             for index in run.range {
