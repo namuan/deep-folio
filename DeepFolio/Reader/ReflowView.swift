@@ -10,6 +10,16 @@ private struct TextRun {
 }
 
 @MainActor
+private final class ReadingScrollView: UIScrollView {
+    var onLayout: (() -> Void)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onLayout?()
+    }
+}
+
+@MainActor
 final class ReadingCanvas: UIView {
     fileprivate static let logger = Logger(subsystem: "app.deepfolio.reader", category: "ReadingCanvas")
     fileprivate var runs: [TextRun] = []
@@ -318,12 +328,17 @@ struct ContinuousText: UIViewRepresentable {
     let onLookup: (String) -> Void
 
     func makeUIView(context: Context) -> UIScrollView {
-        let scroll = UIScrollView(frame: CGRect(origin: .zero, size: size))
+        let scroll = ReadingScrollView(frame: CGRect(origin: .zero, size: size))
+        let coordinator = context.coordinator
         scroll.contentInsetAdjustmentBehavior = .never
         scroll.accessibilityIdentifier = "continuous"
-        scroll.delegate = context.coordinator
+        scroll.delegate = coordinator
         scroll.showsVerticalScrollIndicator = false
-        scroll.addSubview(context.coordinator.canvas)
+        scroll.addSubview(coordinator.canvas)
+        scroll.onLayout = { [weak coordinator, weak scroll] in
+            guard let scroll else { return }
+            coordinator?.layoutChanged(scroll)
+        }
         let doubleTap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTapped(_:)))
         doubleTap.numberOfTapsRequired = 2
         doubleTap.cancelsTouchesInView = false
@@ -404,18 +419,27 @@ struct ContinuousText: UIViewRepresentable {
             paint(scroll)
         }
 
+        func layoutChanged(_ scroll: UIScrollView) {
+            guard !runs.isEmpty, scroll.bounds.width > 0, scroll.bounds.height > 0,
+                  canvas.frame != scroll.bounds else { return }
+            paint(scroll)
+        }
+
         private func paint(_ scroll: UIScrollView) {
+            guard scroll.bounds.width > 0, scroll.bounds.height > 0 else {
+                let diagnostic = "\(Int(scroll.bounds.width))x\(Int(scroll.bounds.height))"
+                if diagnostic != lastPaintDiagnostic {
+                    lastPaintDiagnostic = diagnostic
+                    ReadingCanvas.logger.debug("Continuous reflow paint deferred until layout bounds are nonzero bounds=\(scroll.bounds.width, privacy: .public)x\(scroll.bounds.height, privacy: .public)")
+                }
+                return
+            }
+            lastPaintDiagnostic = ""
             canvas.frame = scroll.bounds
             canvas.runs = runs.map {
                 TextRun(layout: $0.layout, range: $0.range, origin: $0.origin - scroll.contentOffset.y)
             }
             canvas.setNeedsDisplay()
-            let runSummary = canvas.runs.map { "\($0.layout.page.index):\($0.range.count)/\($0.layout.lines.count)" }.joined(separator: ",")
-            let diagnostic = "\(Int(scroll.bounds.width))x\(Int(scroll.bounds.height))|\(runSummary)"
-            if (scroll.bounds.width <= 0 || scroll.bounds.height <= 0 || canvas.runs.isEmpty), diagnostic != lastPaintDiagnostic {
-                lastPaintDiagnostic = diagnostic
-                ReadingCanvas.logger.error("Continuous reflow paint has empty geometry or runs bounds=\(scroll.bounds.width, privacy: .public)x\(scroll.bounds.height, privacy: .public) runs=\(runSummary, privacy: .public)")
-            }
         }
 
         func scrollViewDidScroll(_ scroll: UIScrollView) {
