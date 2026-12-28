@@ -1,4 +1,5 @@
 import CoreText
+import OSLog
 import SwiftUI
 
 @MainActor
@@ -10,6 +11,7 @@ private struct TextRun {
 
 @MainActor
 final class ReadingCanvas: UIView {
+    fileprivate static let logger = Logger(subsystem: "app.deepfolio.reader", category: "ReadingCanvas")
     fileprivate var runs: [TextRun] = []
     var ink = UIColor.label
     var highlight: Passage?
@@ -31,6 +33,7 @@ final class ReadingCanvas: UIView {
     private var focusAnimationStartedAt: CFTimeInterval = 0
     private var focusDisplayLink: CADisplayLink?
     private var hasInitializedFocus = false
+    private var lastDrawDiagnostic = ""
 
     private var focusGroup: ParagraphFocus.Group? {
         var candidates: [ParagraphFocus.Candidate] = []
@@ -182,8 +185,12 @@ final class ReadingCanvas: UIView {
     }
 
     override func draw(_ rect: CGRect) {
-        guard let context = UIGraphicsGetCurrentContext() else { return }
+        guard let context = UIGraphicsGetCurrentContext() else {
+            Self.logger.error("Reflow canvas draw aborted: no graphics context width=\(self.bounds.width, privacy: .public) height=\(self.bounds.height, privacy: .public)")
+            return
+        }
         let frame = focusFrame()
+        var drawnLineCount = 0
         drawFocusBackgrounds(frame, in: context)
         if let highlight, let run = runs.first(where: { $0.layout.page.index == highlight.page }),
            let index = run.layout.lineIndex(for: highlight), run.range.contains(index) {
@@ -223,6 +230,7 @@ final class ReadingCanvas: UIView {
                 }
                 context.textPosition = CGPoint(x: -width / 2, y: 0)
                 CTLineDraw(line.drawing, context)
+                drawnLineCount += 1
                 context.restoreGState()
                 let area = CGRect(x: 0, y: top, width: bounds.width, height: line.bottom - line.top)
                 if lastBlock == line.block, let element = elements.last {
@@ -245,6 +253,17 @@ final class ReadingCanvas: UIView {
             element.accessibilityLabel = element.accessibilityLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         accessibilityElements = elements
+        let runSummary = runs.map { "\($0.layout.page.index):\($0.range.count)/\($0.layout.lines.count)" }.joined(separator: ",")
+        let state = drawnLineCount == 0 ? "empty" : "rendered"
+        let diagnostic = "\(Int(bounds.width))x\(Int(bounds.height))|\(runSummary)|\(state)"
+        if diagnostic != lastDrawDiagnostic {
+            lastDrawDiagnostic = diagnostic
+            if drawnLineCount == 0 {
+                Self.logger.error("Reflow canvas drew no visible lines bounds=\(self.bounds.width, privacy: .public)x\(self.bounds.height, privacy: .public) runs=\(runSummary, privacy: .public)")
+            } else {
+                Self.logger.notice("Reflow canvas drew lines=\(drawnLineCount, privacy: .public) bounds=\(self.bounds.width, privacy: .public)x\(self.bounds.height, privacy: .public) runs=\(runSummary, privacy: .public) inkAlpha=\(self.ink.cgColor.alpha, privacy: .public)")
+            }
+        }
     }
 }
 
@@ -264,8 +283,21 @@ struct PagedText: UIViewRepresentable {
     }
 
     func updateUIView(_ view: ReadingCanvas, context: Context) {
+        guard layout.sheets.indices.contains(sheet) else {
+            ReadingCanvas.logger.error("Paged reflow update has invalid sheet page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) sheetCount=\(layout.sheets.count, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public)")
+            view.runs = []
+            view.setNeedsDisplay()
+            return
+        }
         let range = layout.sheets[sheet]
+        guard !range.isEmpty, layout.lines.indices.contains(range.lowerBound) else {
+            ReadingCanvas.logger.error("Paged reflow update has empty line range page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) rangeStart=\(range.lowerBound, privacy: .public) rangeEnd=\(range.upperBound, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public)")
+            view.runs = []
+            view.setNeedsDisplay()
+            return
+        }
         view.runs = [TextRun(layout: layout, range: range, origin: -layout.lines[range.lowerBound].top)]
+        ReadingCanvas.logger.notice("Paged reflow update page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) rangeStart=\(range.lowerBound, privacy: .public) rangeEnd=\(range.upperBound, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) canvasWidth=\(view.bounds.width, privacy: .public) canvasHeight=\(view.bounds.height, privacy: .public)")
         view.ink = UIColor(ink)
         view.highlight = highlight
         view.highlightColor = UIColor(highlightColor)
@@ -315,6 +347,7 @@ struct ContinuousText: UIViewRepresentable {
         private var updateLookup: ((String) -> Void)?
         private weak var scrollView: UIScrollView?
         private var updating = false
+        private var lastPaintDiagnostic = ""
 
         override init() {
             super.init()
@@ -330,7 +363,10 @@ struct ContinuousText: UIViewRepresentable {
 
         func update(_ scroll: UIScrollView, reader: ContinuousText) {
             let page = reader.position.page
-            guard let layout = reader.layouts[page] else { return }
+            guard let layout = reader.layouts[page] else {
+                ReadingCanvas.logger.debug("Continuous reflow update waiting for layout page=\(page, privacy: .public) availableLayouts=\(reader.layouts.count, privacy: .public)")
+                return
+            }
             updating = true
             defer { updating = false }
             scrollView = scroll
@@ -351,7 +387,10 @@ struct ContinuousText: UIViewRepresentable {
                 runs.append(TextRun(layout: part, range: part.lines.indices, origin: origin))
                 origin += part.height + 28
             }
-            guard let selected = runs.first(where: { $0.layout === layout }), let last = runs.last else { return }
+            guard let selected = runs.first(where: { $0.layout === layout }), let last = runs.last else {
+                ReadingCanvas.logger.error("Continuous reflow update has no selected run page=\(page, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) availableLayouts=\(reader.layouts.count, privacy: .public) assembledRuns=\(self.runs.count, privacy: .public)")
+                return
+            }
             let target = reader.position.anchor.flatMap { layout.lineIndex(for: $0) } ?? 0
             let height = last.origin + max(last.layout.height, reader.size.height)
             let restored = min(selected.origin + layout.lines[target].top, height - reader.size.height)
@@ -361,6 +400,7 @@ struct ContinuousText: UIViewRepresentable {
             if abs(scroll.contentOffset.y - top) > 0.1 { scroll.contentOffset.y = top }
             reported = reader.position.anchor
             current = layout
+            ReadingCanvas.logger.notice("Continuous reflow update page=\(page, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) runCount=\(self.runs.count, privacy: .public) targetLine=\(target, privacy: .public) viewportWidth=\(reader.size.width, privacy: .public) viewportHeight=\(reader.size.height, privacy: .public) contentHeight=\(height, privacy: .public) offset=\(top, privacy: .public)")
             paint(scroll)
         }
 
@@ -370,6 +410,12 @@ struct ContinuousText: UIViewRepresentable {
                 TextRun(layout: $0.layout, range: $0.range, origin: $0.origin - scroll.contentOffset.y)
             }
             canvas.setNeedsDisplay()
+            let runSummary = canvas.runs.map { "\($0.layout.page.index):\($0.range.count)/\($0.layout.lines.count)" }.joined(separator: ",")
+            let diagnostic = "\(Int(scroll.bounds.width))x\(Int(scroll.bounds.height))|\(runSummary)"
+            if (scroll.bounds.width <= 0 || scroll.bounds.height <= 0 || canvas.runs.isEmpty), diagnostic != lastPaintDiagnostic {
+                lastPaintDiagnostic = diagnostic
+                ReadingCanvas.logger.error("Continuous reflow paint has empty geometry or runs bounds=\(scroll.bounds.width, privacy: .public)x\(scroll.bounds.height, privacy: .public) runs=\(runSummary, privacy: .public)")
+            }
         }
 
         func scrollViewDidScroll(_ scroll: UIScrollView) {

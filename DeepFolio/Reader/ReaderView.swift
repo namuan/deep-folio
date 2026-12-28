@@ -1,8 +1,10 @@
+import OSLog
 import PDFKit
 import SwiftUI
 import UIKit
 
 struct ReaderView: View {
+    private static let logger = Logger(subsystem: "app.deepfolio.reader", category: "ReaderView")
     private struct LayoutKey: Equatable {
         let size: CGSize
         let type: Typography
@@ -246,7 +248,10 @@ struct ReaderView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { viewport = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
+            Self.logger.notice("Reader viewport changed width=\(size.width, privacy: .public) height=\(size.height, privacy: .public)")
+            viewport = size
+        }
     }
 
     private var contextBanner: some View {
@@ -613,11 +618,23 @@ private extension ReaderView {
     }
 
     private func load(_ target: Request) async {
-        guard !Task.isCancelled, target == request, viewport.width > 0, viewport.height > 28 else { return }
+        guard !Task.isCancelled else {
+            Self.logger.debug("Reflow load cancelled before start page=\(target.page, privacy: .public)")
+            return
+        }
+        guard target == request else {
+            Self.logger.debug("Reflow load skipped stale request page=\(target.page, privacy: .public)")
+            return
+        }
+        guard viewport.width > 0, viewport.height > 28 else {
+            Self.logger.error("Reflow load blocked by invalid viewport width=\(viewport.width, privacy: .public) height=\(viewport.height, privacy: .public)")
+            return
+        }
         let page = target.page
         let nearby = [page, page + 1, page - 1].filter { (0..<book.pdf.pageCount).contains($0) }
         let previous = layouts
         let keyChanged = key != target.key
+        Self.logger.notice("Reflow load started page=\(page, privacy: .public) nearbyCount=\(nearby.count, privacy: .public) viewportWidth=\(viewport.width, privacy: .public) viewportHeight=\(viewport.height, privacy: .public) layoutWidth=\(target.key.size.width, privacy: .public) layoutHeight=\(target.key.size.height, privacy: .public) keyChanged=\(keyChanged, privacy: .public) cachedLayouts=\(layouts.count, privacy: .public)")
         if keyChanged {
             let current = layouts[page]
             layouts = current.map { [page: $0] } ?? [:]
@@ -633,16 +650,41 @@ private extension ReaderView {
                 } else {
                     do {
                         part = try await session.reflow.readingPage(at: number)
+                    } catch is CancellationError {
+                        Self.logger.debug("Reflow page read cancelled page=\(number, privacy: .public)")
+                        return
                     } catch {
+                        Self.logger.error("Reflow page read failed page=\(number, privacy: .public) errorType=\(String(reflecting: type(of: error)), privacy: .public)")
                         part = ReflowPage(index: number, bounds: .zero, fallback: .unavailable)
                     }
                 }
-                guard !Task.isCancelled, target == request else { return }
-                layouts[number] = BookLayout(page: part, size: target.key.size, typography: target.key.type)
+                guard !Task.isCancelled else {
+                    Self.logger.debug("Reflow load cancelled after reading page=\(number, privacy: .public)")
+                    return
+                }
+                guard target == request else {
+                    Self.logger.debug("Reflow load discarded stale page=\(number, privacy: .public)")
+                    return
+                }
+                let layout = BookLayout(page: part, size: target.key.size, typography: target.key.type)
+                layouts[number] = layout
+                let sourceLineCount = part.blocks.reduce(0) { $0 + $1.lines.count }
+                Self.logger.notice("Reflow layout prepared page=\(number, privacy: .public) fallback=\(part.fallback?.rawValue ?? "none", privacy: .public) blocks=\(part.blocks.count, privacy: .public) sourceLines=\(sourceLineCount, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) sheets=\(layout.sheets.count, privacy: .public) layoutWidth=\(target.key.size.width, privacy: .public) layoutHeight=\(target.key.size.height, privacy: .public)")
             }
-            if number == page, let layout = layouts[number] { restore(in: layout) }
+            if number == page, let layout = layouts[number] {
+                Self.logger.notice("Reflow selected layout page=\(number, privacy: .public) lines=\(layout.lines.count, privacy: .public) sheets=\(layout.sheets.count, privacy: .public) mode=\(position.mode.rawValue, privacy: .public)")
+                restore(in: layout)
+            }
             await Task.yield()
-            if Task.isCancelled { return }
+            if Task.isCancelled {
+                Self.logger.debug("Reflow load cancelled after page=\(number, privacy: .public)")
+                return
+            }
+        }
+        if let current = layouts[page] {
+            Self.logger.notice("Reflow load completed page=\(page, privacy: .public) lines=\(current.lines.count, privacy: .public) sheets=\(current.sheets.count, privacy: .public) mode=\(position.mode.rawValue, privacy: .public)")
+        } else {
+            Self.logger.error("Reflow load completed without selected layout page=\(page, privacy: .public) cachedLayouts=\(layouts.count, privacy: .public)")
         }
     }
 
@@ -650,6 +692,7 @@ private extension ReaderView {
         if enteringFromEnd, let last = layout.sheets.last {
             position.anchor = layout.anchor(at: last.lowerBound)
         } else if let anchor = position.anchor, layout.lineIndex(for: anchor) == nil {
+            Self.logger.error("Reflow anchor could not be restored page=\(layout.page.index, privacy: .public) lines=\(layout.lines.count, privacy: .public) blocks=\(layout.page.blocks.count, privacy: .public); switching to PDF")
             position.mode = .pdf
         }
         enteringFromEnd = false
