@@ -321,6 +321,7 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(app.sliders["focusPosition"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.sliders["focusBoldness"].exists)
         XCTAssertTrue(app.sliders["focusBackgroundOpacity"].exists)
+        XCTAssertTrue(app.sliders["focusFontScale"].exists)
     }
 
     @MainActor

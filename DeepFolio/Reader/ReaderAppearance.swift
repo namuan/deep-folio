@@ -108,6 +108,12 @@ struct ReaderAppearance: View {
                                 .accessibilityIdentifier("focusBoldness")
                         }
                         VStack(alignment: .leading) {
+                            Text("Font size · \(Int((preferences.focusFontScale * 100).rounded()))%")
+                            Slider(value: $preferences.focusFontScale, in: ReaderPreferences.focusFontScaleRange, step: 0.01)
+                                .accessibilityLabel("Focus font size")
+                                .accessibilityIdentifier("focusFontScale")
+                        }
+                        VStack(alignment: .leading) {
                             Text("Background · \(Int((preferences.focusBackgroundOpacity * 100).rounded()))%")
                             Slider(value: $preferences.focusBackgroundOpacity,
                                    in: ReaderPreferences.focusBackgroundOpacityRange, step: 0.01)

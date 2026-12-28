@@ -82,6 +82,16 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(ParagraphFocus.backgroundOpacity(for: 0.5, maximumOpacity: 0.26), 0.13, accuracy: 0.001)
     }
 
+    func testFocusScaleAndBackgroundBoundsFollowConfiguredFontSize() {
+        XCTAssertEqual(ParagraphFocus.scale(for: 1, activation: 1, focusedSize: 1.2), 1.2, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.scale(for: 0.625, activation: 1, focusedSize: 1.2), 1.11375, accuracy: 0.001)
+
+        let rect = ParagraphFocus.scaledLineRect(CGRect(x: 4, y: 10, width: 100, height: 20),
+                                                 baseline: 25, scale: 1.2)
+        XCTAssertEqual(rect.minY, 7, accuracy: 0.001)
+        XCTAssertEqual(rect.maxY, 31, accuracy: 0.001)
+    }
+
     func testFocusSelectionUsesHysteresisNearParagraphBoundary() {
         let before = ParagraphFocus.Key(page: 0, block: 1)
         let after = ParagraphFocus.Key(page: 0, block: 2)

@@ -64,6 +64,7 @@ enum ParagraphFocus {
     static let defaultFocusYFraction: CGFloat = 0.4
     static let defaultFocusBoldness: CGFloat = 1
     static let defaultFocusBackgroundOpacity: CGFloat = 0.14
+    static let defaultFocusFontScale: CGFloat = 1.05
 
     static func weights(for group: Group?) -> [Key: CGFloat] {
         guard let group else { return [:] }
@@ -82,10 +83,19 @@ enum ParagraphFocus {
         })
     }
 
-    static func scale(for strength: CGFloat, activation: CGFloat) -> CGFloat {
+    static func scale(for strength: CGFloat, activation: CGFloat,
+                      focusedSize: CGFloat = defaultFocusFontScale) -> CGFloat {
         let focus = min(max(activation, 0), 1)
         let emphasis = min(max(strength, 0), 1)
-        return 1 + focus * (-0.03 + emphasis * 0.08)
+        let size = min(max(focusedSize, 1), 1.35)
+        return 1 + focus * (-0.03 + emphasis * (size - 0.97))
+    }
+
+    static func scaledLineRect(_ rect: CGRect, baseline: CGFloat, scale: CGFloat) -> CGRect {
+        let factor = max(0.01, scale)
+        let top = baseline - (baseline - rect.minY) * factor
+        let bottom = baseline + (rect.maxY - baseline) * factor
+        return CGRect(x: rect.minX, y: top, width: rect.width, height: bottom - top)
     }
 
     static func strokeWidth(for strength: CGFloat, boldness: CGFloat = defaultFocusBoldness) -> CGFloat {
@@ -180,6 +190,7 @@ struct ReaderPreferences: Codable, Equatable {
     static let focusPositionRange = 0.25...0.55
     static let focusBoldnessRange = 0.0...2.0
     static let focusBackgroundOpacityRange = 0.0...0.3
+    static let focusFontScaleRange = 1.0...1.35
     var typography = Typography()
     var theme = Theme.sepia
     var scrolling = false
@@ -189,12 +200,14 @@ struct ReaderPreferences: Codable, Equatable {
     var focusPosition = Double(ParagraphFocus.defaultFocusYFraction)
     var focusBoldness = Double(ParagraphFocus.defaultFocusBoldness)
     var focusBackgroundOpacity = Double(ParagraphFocus.defaultFocusBackgroundOpacity)
+    var focusFontScale = Double(ParagraphFocus.defaultFocusFontScale)
 
     init(typography: Typography = Typography(), theme: Theme = .sepia, scrolling: Bool = false,
          autoAppearance: Bool = false, contextTint: Bool = true, edgeBrightness: Bool = false,
          focusPosition: Double = Double(ParagraphFocus.defaultFocusYFraction),
          focusBoldness: Double = Double(ParagraphFocus.defaultFocusBoldness),
-         focusBackgroundOpacity: Double = Double(ParagraphFocus.defaultFocusBackgroundOpacity)) {
+         focusBackgroundOpacity: Double = Double(ParagraphFocus.defaultFocusBackgroundOpacity),
+         focusFontScale: Double = Double(ParagraphFocus.defaultFocusFontScale)) {
         self.typography = typography
         self.theme = theme
         self.scrolling = scrolling
@@ -204,11 +217,12 @@ struct ReaderPreferences: Codable, Equatable {
         self.focusPosition = Self.clamped(focusPosition, to: Self.focusPositionRange)
         self.focusBoldness = Self.clamped(focusBoldness, to: Self.focusBoldnessRange)
         self.focusBackgroundOpacity = Self.clamped(focusBackgroundOpacity, to: Self.focusBackgroundOpacityRange)
+        self.focusFontScale = Self.clamped(focusFontScale, to: Self.focusFontScaleRange)
     }
 
     private enum CodingKeys: String, CodingKey {
         case typography, theme, scrolling, autoAppearance, contextTint, edgeBrightness
-        case focusPosition, focusBoldness, focusBackgroundOpacity
+        case focusPosition, focusBoldness, focusBackgroundOpacity, focusFontScale
     }
 
     init(from decoder: Decoder) throws {
@@ -225,7 +239,9 @@ struct ReaderPreferences: Codable, Equatable {
             focusBoldness: try values.decodeIfPresent(Double.self, forKey: .focusBoldness)
                 ?? Double(ParagraphFocus.defaultFocusBoldness),
             focusBackgroundOpacity: try values.decodeIfPresent(Double.self, forKey: .focusBackgroundOpacity)
-                ?? Double(ParagraphFocus.defaultFocusBackgroundOpacity)
+                ?? Double(ParagraphFocus.defaultFocusBackgroundOpacity),
+            focusFontScale: try values.decodeIfPresent(Double.self, forKey: .focusFontScale)
+                ?? Double(ParagraphFocus.defaultFocusFontScale)
         )
     }
 

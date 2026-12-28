@@ -34,6 +34,7 @@ final class ReadingCanvas: UIView {
     }
     var focusBoldness = ParagraphFocus.defaultFocusBoldness
     var focusBackgroundOpacity = ParagraphFocus.defaultFocusBackgroundOpacity
+    var focusFontScale = ParagraphFocus.defaultFocusFontScale
 
     private struct FocusFrame {
         let activation: CGFloat
@@ -143,7 +144,8 @@ final class ReadingCanvas: UIView {
         let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
         return ParagraphFocus.fittedLine(lineWidth: width, idealCenterX: line.indent + width / 2,
                                          boundsWidth: bounds.width,
-                                         requested: ParagraphFocus.scale(for: strength, activation: activation))
+                                         requested: ParagraphFocus.scale(for: strength, activation: activation,
+                                                                         focusedSize: focusFontScale))
     }
 
     override func layoutSubviews() {
@@ -183,7 +185,12 @@ final class ReadingCanvas: UIView {
                 let bottom = run.origin + line.bottom
                 guard bottom > 0, top < bounds.height else { continue }
                 let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
-                let lineRect = CGRect(x: 4, y: top - 4, width: max(0, bounds.width - 8), height: bottom - top + 8)
+                let baseRect = CGRect(x: 4, y: top, width: max(0, bounds.width - 8), height: bottom - top)
+                let strength = frame.weights[key] ?? 0
+                let scale = ParagraphFocus.scale(for: strength, activation: frame.activation,
+                                                 focusedSize: focusFontScale)
+                let lineRect = ParagraphFocus.scaledLineRect(baseRect, baseline: run.origin + line.baseline,
+                                                             scale: scale).insetBy(dx: 0, dy: -4)
                 if let existing = rectangles[key] {
                     rectangles[key] = existing.union(lineRect)
                 } else {
@@ -234,7 +241,9 @@ final class ReadingCanvas: UIView {
                 let fitted = fittedLine(for: line, strength: strength, activation: frame.activation)
                 context.saveGState()
                 context.translateBy(x: fitted.centerX, y: bounds.height - run.origin - line.baseline)
-                context.scaleBy(x: fitted.scale, y: ParagraphFocus.scale(for: strength, activation: frame.activation))
+                context.scaleBy(x: fitted.scale,
+                                y: ParagraphFocus.scale(for: strength, activation: frame.activation,
+                                                        focusedSize: focusFontScale))
                 let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength, boldness: focusBoldness)
                 textInk.setFill()
                 let strokeWidth = ParagraphFocus.strokeWidth(for: strength, boldness: focusBoldness)
@@ -294,6 +303,7 @@ struct PagedText: UIViewRepresentable {
     let focusPosition: Double
     let focusBoldness: Double
     let focusBackgroundOpacity: Double
+    let focusFontScale: Double
 
     func makeUIView(context: Context) -> ReadingCanvas {
         let view = ReadingCanvas()
@@ -325,6 +335,7 @@ struct PagedText: UIViewRepresentable {
         view.focusPosition = CGFloat(focusPosition)
         view.focusBoldness = CGFloat(focusBoldness)
         view.focusBackgroundOpacity = CGFloat(focusBackgroundOpacity)
+        view.focusFontScale = CGFloat(focusFontScale)
         view.setNeedsDisplay()
     }
 }
@@ -340,6 +351,7 @@ struct ContinuousText: UIViewRepresentable {
     let focusPosition: Double
     let focusBoldness: Double
     let focusBackgroundOpacity: Double
+    let focusFontScale: Double
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
 
@@ -410,6 +422,7 @@ struct ContinuousText: UIViewRepresentable {
             canvas.focusPosition = CGFloat(reader.focusPosition)
             canvas.focusBoldness = CGFloat(reader.focusBoldness)
             canvas.focusBackgroundOpacity = CGFloat(reader.focusBackgroundOpacity)
+            canvas.focusFontScale = CGFloat(reader.focusFontScale)
             let old = runs.first { $0.layout === layout }
             let offset = scroll.contentOffset.y - (old?.origin ?? 0)
             let preserve = old != nil && reported == reader.position.anchor

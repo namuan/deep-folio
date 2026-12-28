@@ -58,6 +58,7 @@ final class ReadingFlowTests: XCTestCase {
         XCTAssertEqual(preferences.focusPosition, 0.4, accuracy: 0.001)
         XCTAssertEqual(preferences.focusBoldness, 1, accuracy: 0.001)
         XCTAssertEqual(preferences.focusBackgroundOpacity, 0.14, accuracy: 0.001)
+        XCTAssertEqual(preferences.focusFontScale, 1.05, accuracy: 0.001)
         let encoded = try JSONEncoder().encode(preferences)
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         XCTAssertNil(payload["returnSweep"])
@@ -70,11 +71,13 @@ final class ReadingFlowTests: XCTestCase {
         preferences.focusPosition = 0.35
         preferences.focusBoldness = 1.6
         preferences.focusBackgroundOpacity = 0.22
+        preferences.focusFontScale = 1.18
 
         let encoded = try JSONEncoder().encode(preferences)
         let decoded = try JSONDecoder().decode(ReaderPreferences.self, from: encoded)
 
         XCTAssertEqual(decoded, preferences)
+        XCTAssertEqual(ReaderPreferences(focusFontScale: 2).focusFontScale, 1.35, accuracy: 0.001)
     }
 
     func testWordLookupHandlesPunctuationAccentsAndUnavailableTerms() {

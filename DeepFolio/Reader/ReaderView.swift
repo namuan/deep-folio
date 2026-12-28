@@ -466,6 +466,7 @@ struct ReaderView: View {
                                     focusPosition: preferences.focusPosition,
                                     focusBoldness: preferences.focusBoldness,
                                     focusBackgroundOpacity: preferences.focusBackgroundOpacity,
+                                    focusFontScale: preferences.focusFontScale,
                                     onRead: { anchor in
                                         position = ReadingPosition(page: anchor.page, anchor: anchor)
                                     },
@@ -485,7 +486,8 @@ struct ReaderView: View {
                                focusTint: theme.accent,
                                focusPosition: preferences.focusPosition,
                                focusBoldness: preferences.focusBoldness,
-                               focusBackgroundOpacity: preferences.focusBackgroundOpacity)
+                               focusBackgroundOpacity: preferences.focusBackgroundOpacity,
+                               focusFontScale: preferences.focusFontScale)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
