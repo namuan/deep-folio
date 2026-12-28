@@ -55,11 +55,26 @@ final class ReadingFlowTests: XCTestCase {
         XCTAssertFalse(preferences.autoAppearance)
         XCTAssertTrue(preferences.contextTint)
         XCTAssertFalse(preferences.edgeBrightness)
+        XCTAssertEqual(preferences.focusPosition, 0.4, accuracy: 0.001)
+        XCTAssertEqual(preferences.focusBoldness, 1, accuracy: 0.001)
+        XCTAssertEqual(preferences.focusBackgroundOpacity, 0.14, accuracy: 0.001)
         let encoded = try JSONEncoder().encode(preferences)
         let payload = try XCTUnwrap(JSONSerialization.jsonObject(with: encoded) as? [String: Any])
         XCTAssertNil(payload["returnSweep"])
         let roundTrip = try JSONDecoder().decode(ReaderPreferences.self, from: encoded)
         XCTAssertEqual(roundTrip, preferences)
+    }
+
+    func testFocusSettingsPersistAndRoundTrip() throws {
+        var preferences = ReaderPreferences()
+        preferences.focusPosition = 0.35
+        preferences.focusBoldness = 1.6
+        preferences.focusBackgroundOpacity = 0.22
+
+        let encoded = try JSONEncoder().encode(preferences)
+        let decoded = try JSONDecoder().decode(ReaderPreferences.self, from: encoded)
+
+        XCTAssertEqual(decoded, preferences)
     }
 
     func testWordLookupHandlesPunctuationAccentsAndUnavailableTerms() {

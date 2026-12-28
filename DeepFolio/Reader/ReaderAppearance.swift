@@ -93,6 +93,28 @@ struct ReaderAppearance: View {
                         Slider(value: $preferences.typography.margin, in: 12...44, step: 4)
                             .accessibilityLabel("Margins")
                     }
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text("Paragraph focus").font(.headline)
+                        VStack(alignment: .leading) {
+                            Text("Position · \(Int((preferences.focusPosition * 100).rounded()))% from top")
+                            Slider(value: $preferences.focusPosition, in: ReaderPreferences.focusPositionRange, step: 0.01)
+                                .accessibilityLabel("Focus position")
+                                .accessibilityIdentifier("focusPosition")
+                        }
+                        VStack(alignment: .leading) {
+                            Text("Boldness · \(Int((preferences.focusBoldness * 100).rounded()))%")
+                            Slider(value: $preferences.focusBoldness, in: ReaderPreferences.focusBoldnessRange, step: 0.1)
+                                .accessibilityLabel("Focus boldness")
+                                .accessibilityIdentifier("focusBoldness")
+                        }
+                        VStack(alignment: .leading) {
+                            Text("Background · \(Int((preferences.focusBackgroundOpacity * 100).rounded()))%")
+                            Slider(value: $preferences.focusBackgroundOpacity,
+                                   in: ReaderPreferences.focusBackgroundOpacityRange, step: 0.01)
+                                .accessibilityLabel("Focus background intensity")
+                                .accessibilityIdentifier("focusBackgroundOpacity")
+                        }
+                    }
                     VStack(alignment: .leading, spacing: 12) {
                         Toggle("Match system appearance", isOn: $preferences.autoAppearance)
                             .accessibilityIdentifier("autoAppearance")

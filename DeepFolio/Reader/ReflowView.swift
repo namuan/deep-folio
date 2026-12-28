@@ -27,6 +27,13 @@ final class ReadingCanvas: UIView {
     var highlight: Passage?
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
     var focusTint = UIColor.systemYellow
+    var focusPosition = ParagraphFocus.defaultFocusYFraction {
+        didSet {
+            if oldValue != focusPosition { activeFocusCenter = nil }
+        }
+    }
+    var focusBoldness = ParagraphFocus.defaultFocusBoldness
+    var focusBackgroundOpacity = ParagraphFocus.defaultFocusBackgroundOpacity
 
     private struct FocusFrame {
         let activation: CGFloat
@@ -65,7 +72,7 @@ final class ReadingCanvas: UIView {
                 }
             }
         }
-        let group = ParagraphFocus.group(centerY: bounds.height * ParagraphFocus.focusYFraction, candidates: candidates,
+        let group = ParagraphFocus.group(centerY: bounds.height * focusPosition, candidates: candidates,
                                          previousCenter: activeFocusCenter, hysteresis: 12)
         activeFocusCenter = group?.center
         return group
@@ -186,7 +193,7 @@ final class ReadingCanvas: UIView {
             }
             for key in order {
                 let strength = frame.weights[key] ?? 0
-                let opacity = ParagraphFocus.backgroundOpacity(for: strength)
+                let opacity = ParagraphFocus.backgroundOpacity(for: strength, maximumOpacity: focusBackgroundOpacity)
                 guard opacity > 0, let rect = rectangles[key] else { continue }
                 focusTint.withAlphaComponent(opacity).setFill()
                 UIBezierPath(roundedRect: rect, cornerRadius: 10).fill()
@@ -228,9 +235,9 @@ final class ReadingCanvas: UIView {
                 context.saveGState()
                 context.translateBy(x: fitted.centerX, y: bounds.height - run.origin - line.baseline)
                 context.scaleBy(x: fitted.scale, y: ParagraphFocus.scale(for: strength, activation: frame.activation))
-                let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength)
+                let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength, boldness: focusBoldness)
                 textInk.setFill()
-                let strokeWidth = ParagraphFocus.strokeWidth(for: strength)
+                let strokeWidth = ParagraphFocus.strokeWidth(for: strength, boldness: focusBoldness)
                 if strokeWidth > 0 {
                     textInk.setStroke()
                     context.setLineWidth(strokeWidth)
@@ -284,6 +291,9 @@ struct PagedText: UIViewRepresentable {
     let highlight: Passage?
     let highlightColor: Color
     let focusTint: Color
+    let focusPosition: Double
+    let focusBoldness: Double
+    let focusBackgroundOpacity: Double
 
     func makeUIView(context: Context) -> ReadingCanvas {
         let view = ReadingCanvas()
@@ -312,6 +322,9 @@ struct PagedText: UIViewRepresentable {
         view.highlight = highlight
         view.highlightColor = UIColor(highlightColor)
         view.focusTint = UIColor(focusTint)
+        view.focusPosition = CGFloat(focusPosition)
+        view.focusBoldness = CGFloat(focusBoldness)
+        view.focusBackgroundOpacity = CGFloat(focusBackgroundOpacity)
         view.setNeedsDisplay()
     }
 }
@@ -324,6 +337,9 @@ struct ContinuousText: UIViewRepresentable {
     let highlight: Passage?
     let highlightColor: Color
     let focusTint: Color
+    let focusPosition: Double
+    let focusBoldness: Double
+    let focusBackgroundOpacity: Double
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
 
@@ -391,6 +407,9 @@ struct ContinuousText: UIViewRepresentable {
             canvas.highlight = reader.highlight
             canvas.highlightColor = UIColor(reader.highlightColor)
             canvas.focusTint = UIColor(reader.focusTint)
+            canvas.focusPosition = CGFloat(reader.focusPosition)
+            canvas.focusBoldness = CGFloat(reader.focusBoldness)
+            canvas.focusBackgroundOpacity = CGFloat(reader.focusBackgroundOpacity)
             let old = runs.first { $0.layout === layout }
             let offset = scroll.contentOffset.y - (old?.origin ?? 0)
             let preserve = old != nil && reported == reader.position.anchor

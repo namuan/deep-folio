@@ -61,7 +61,9 @@ enum ParagraphFocus {
     static let lineHeightScale: CGFloat = 1.05
     static let neighborWeight: CGFloat = 0.625
     static let transitionDuration: TimeInterval = 0.22
-    static let focusYFraction: CGFloat = 0.4
+    static let defaultFocusYFraction: CGFloat = 0.4
+    static let defaultFocusBoldness: CGFloat = 1
+    static let defaultFocusBackgroundOpacity: CGFloat = 0.14
 
     static func weights(for group: Group?) -> [Key: CGFloat] {
         guard let group else { return [:] }
@@ -86,12 +88,13 @@ enum ParagraphFocus {
         return 1 + focus * (-0.03 + emphasis * 0.08)
     }
 
-    static func strokeWidth(for strength: CGFloat) -> CGFloat {
-        strokeWidth * min(max(strength, 0), 1)
+    static func strokeWidth(for strength: CGFloat, boldness: CGFloat = defaultFocusBoldness) -> CGFloat {
+        strokeWidth * min(max(strength, 0), 1) * min(max(boldness, 0), 2)
     }
 
-    static func backgroundOpacity(for strength: CGFloat) -> CGFloat {
-        0.14 * min(max(strength, 0), 1)
+    static func backgroundOpacity(for strength: CGFloat,
+                                  maximumOpacity: CGFloat = defaultFocusBackgroundOpacity) -> CGFloat {
+        min(max(maximumOpacity, 0), 0.3) * min(max(strength, 0), 1)
     }
 
     static func level(for key: Key, group: Group?) -> Level {
@@ -133,8 +136,9 @@ enum ParagraphFocus {
         }
     }
 
-    static func emphasizedInk(from color: UIColor, strength: CGFloat) -> UIColor {
-        let amount = min(max(strength, 0), 1)
+    static func emphasizedInk(from color: UIColor, strength: CGFloat,
+                              boldness: CGFloat = defaultFocusBoldness) -> UIColor {
+        let amount = min(max(strength, 0), 1) * min(max(boldness, 0), 2)
         var red: CGFloat = 0
         var green: CGFloat = 0
         var blue: CGFloat = 0
@@ -173,35 +177,60 @@ struct ReadingPosition: Codable, Equatable {
 
 struct ReaderPreferences: Codable, Equatable {
     enum Theme: String, Codable, CaseIterable { case sepia, light, dark }
+    static let focusPositionRange = 0.25...0.55
+    static let focusBoldnessRange = 0.0...2.0
+    static let focusBackgroundOpacityRange = 0.0...0.3
     var typography = Typography()
     var theme = Theme.sepia
     var scrolling = false
     var autoAppearance = false
     var contextTint = true
     var edgeBrightness = false
+    var focusPosition = Double(ParagraphFocus.defaultFocusYFraction)
+    var focusBoldness = Double(ParagraphFocus.defaultFocusBoldness)
+    var focusBackgroundOpacity = Double(ParagraphFocus.defaultFocusBackgroundOpacity)
 
     init(typography: Typography = Typography(), theme: Theme = .sepia, scrolling: Bool = false,
-         autoAppearance: Bool = false, contextTint: Bool = true, edgeBrightness: Bool = false) {
+         autoAppearance: Bool = false, contextTint: Bool = true, edgeBrightness: Bool = false,
+         focusPosition: Double = Double(ParagraphFocus.defaultFocusYFraction),
+         focusBoldness: Double = Double(ParagraphFocus.defaultFocusBoldness),
+         focusBackgroundOpacity: Double = Double(ParagraphFocus.defaultFocusBackgroundOpacity)) {
         self.typography = typography
         self.theme = theme
         self.scrolling = scrolling
         self.autoAppearance = autoAppearance
         self.contextTint = contextTint
         self.edgeBrightness = edgeBrightness
+        self.focusPosition = Self.clamped(focusPosition, to: Self.focusPositionRange)
+        self.focusBoldness = Self.clamped(focusBoldness, to: Self.focusBoldnessRange)
+        self.focusBackgroundOpacity = Self.clamped(focusBackgroundOpacity, to: Self.focusBackgroundOpacityRange)
     }
 
     private enum CodingKeys: String, CodingKey {
         case typography, theme, scrolling, autoAppearance, contextTint, edgeBrightness
+        case focusPosition, focusBoldness, focusBackgroundOpacity
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        typography = try values.decodeIfPresent(Typography.self, forKey: .typography) ?? Typography()
-        theme = try values.decodeIfPresent(Theme.self, forKey: .theme) ?? .sepia
-        scrolling = try values.decodeIfPresent(Bool.self, forKey: .scrolling) ?? false
-        autoAppearance = try values.decodeIfPresent(Bool.self, forKey: .autoAppearance) ?? false
-        contextTint = try values.decodeIfPresent(Bool.self, forKey: .contextTint) ?? true
-        edgeBrightness = try values.decodeIfPresent(Bool.self, forKey: .edgeBrightness) ?? false
+        self.init(
+            typography: try values.decodeIfPresent(Typography.self, forKey: .typography) ?? Typography(),
+            theme: try values.decodeIfPresent(Theme.self, forKey: .theme) ?? .sepia,
+            scrolling: try values.decodeIfPresent(Bool.self, forKey: .scrolling) ?? false,
+            autoAppearance: try values.decodeIfPresent(Bool.self, forKey: .autoAppearance) ?? false,
+            contextTint: try values.decodeIfPresent(Bool.self, forKey: .contextTint) ?? true,
+            edgeBrightness: try values.decodeIfPresent(Bool.self, forKey: .edgeBrightness) ?? false,
+            focusPosition: try values.decodeIfPresent(Double.self, forKey: .focusPosition)
+                ?? Double(ParagraphFocus.defaultFocusYFraction),
+            focusBoldness: try values.decodeIfPresent(Double.self, forKey: .focusBoldness)
+                ?? Double(ParagraphFocus.defaultFocusBoldness),
+            focusBackgroundOpacity: try values.decodeIfPresent(Double.self, forKey: .focusBackgroundOpacity)
+                ?? Double(ParagraphFocus.defaultFocusBackgroundOpacity)
+        )
+    }
+
+    private static func clamped(_ value: Double, to range: ClosedRange<Double>) -> Double {
+        min(max(value, range.lowerBound), range.upperBound)
     }
 }
 

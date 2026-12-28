@@ -309,6 +309,21 @@ final class ReadingTests: XCTestCase {
     }
 
     @MainActor
+    func testReadingSettingsExposeFocusControls() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        reveal(app)
+        app.buttons["appearance"].tap()
+
+        XCTAssertTrue(app.sliders["focusPosition"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.sliders["focusBoldness"].exists)
+        XCTAssertTrue(app.sliders["focusBackgroundOpacity"].exists)
+    }
+
+    @MainActor
     func testWordLookupCardOutsideTapDismisses() {
         let app = XCUIApplication()
         app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString

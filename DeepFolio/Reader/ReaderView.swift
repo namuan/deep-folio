@@ -463,6 +463,9 @@ struct ReaderView: View {
                                     highlight: contextTint ? position.anchor : nil,
                                     highlightColor: theme.accent.opacity(0.20),
                                     focusTint: theme.accent,
+                                    focusPosition: preferences.focusPosition,
+                                    focusBoldness: preferences.focusBoldness,
+                                    focusBackgroundOpacity: preferences.focusBackgroundOpacity,
                                     onRead: { anchor in
                                         position = ReadingPosition(page: anchor.page, anchor: anchor)
                                     },
@@ -479,7 +482,10 @@ struct ReaderView: View {
                     PagedText(layout: layout, sheet: sheet, ink: theme.ink,
                                highlight: contextTint ? position.anchor : nil,
                                highlightColor: theme.accent.opacity(0.20),
-                               focusTint: theme.accent)
+                               focusTint: theme.accent,
+                               focusPosition: preferences.focusPosition,
+                               focusBoldness: preferences.focusBoldness,
+                               focusBackgroundOpacity: preferences.focusBackgroundOpacity)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())

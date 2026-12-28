@@ -59,7 +59,7 @@ final class ReaderTests: XCTestCase {
         XCTAssertGreaterThan(ParagraphFocus.scale(for: .neighbor), ParagraphFocus.scale(for: .context))
     }
 
-    func testFocusSelectionTargetsTwoFifthsOfViewportHeight() {
+    func testFocusSelectionTargetsConfiguredViewportHeight() {
         let upper = ParagraphFocus.Key(page: 0, block: 0)
         let target = ParagraphFocus.Key(page: 0, block: 1)
         let center = ParagraphFocus.Key(page: 0, block: 2)
@@ -68,9 +68,18 @@ final class ReaderTests: XCTestCase {
             ParagraphFocus.Candidate(key: target, top: 220, bottom: 260),
             ParagraphFocus.Candidate(key: center, top: 280, bottom: 320)
         ]
+        let focusPosition = ReaderPreferences().focusPosition
 
-        XCTAssertEqual(ParagraphFocus.focusYFraction, 0.4, accuracy: 0.001)
-        XCTAssertEqual(ParagraphFocus.selected(centerY: 600 * ParagraphFocus.focusYFraction, candidates: candidates), target)
+        XCTAssertEqual(focusPosition, 0.4, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.selected(centerY: 600 * CGFloat(focusPosition), candidates: candidates), target)
+    }
+
+    func testFocusWeightAndBackgroundSettingsScaleRendering() {
+        XCTAssertEqual(ParagraphFocus.strokeWidth(for: 1, boldness: 0), 0, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.strokeWidth(for: 1, boldness: 0.5), 0.11, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.strokeWidth(for: 1, boldness: 2), 0.44, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.backgroundOpacity(for: 1, maximumOpacity: 0.26), 0.26, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.backgroundOpacity(for: 0.5, maximumOpacity: 0.26), 0.13, accuracy: 0.001)
     }
 
     func testFocusSelectionUsesHysteresisNearParagraphBoundary() {
