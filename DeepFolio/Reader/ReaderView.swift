@@ -131,6 +131,7 @@ struct ReaderView: View {
                 FootnotesOverlay(notes: footnotes, theme: theme) { showingFootnotes = false }
             }
         }
+        .safeAreaPadding(.top)
         .task(priority: .utility) { try? await session.reflow.prepare() }
         .task(id: request) { await load(request) }
         .task(id: contextTint) {
