@@ -426,12 +426,36 @@ final class BookLayout {
 
     let page: ReflowPage
     let lines: [Line]
+    private let source: CGPDFPage?
+    private let previews = NSCache<NSNumber, UIImage>()
+
+    func figure(at block: Int) -> UIImage? {
+        guard page.blocks[block].role == .figure, let source, let rect = page.blocks[block].lines.first?.bounds,
+              !rect.isEmpty else { return nil }
+        let key = NSNumber(value: block)
+        if let cached = previews.object(forKey: key) { return cached }
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = true
+        format.scale = min(3, 1500 / max(rect.width, rect.height))
+        let image = UIGraphicsImageRenderer(size: rect.size, format: format).image { renderer in
+            let context = renderer.cgContext
+            context.setFillColor(UIColor.white.cgColor)
+            context.fill(CGRect(origin: .zero, size: rect.size))
+            context.translateBy(x: -rect.minX, y: rect.maxY)
+            context.scaleBy(x: 1, y: -1)
+            context.drawPDFPage(source)
+        }
+        previews.countLimit = 4
+        previews.setObject(image, forKey: key)
+        return image
+    }
     let sheets: [Range<Int>]
     private let content: [(text: String, starts: [Int])]
     var height: CGFloat { lines.last?.bottom ?? 0 }
 
-    init(page: ReflowPage, size: CGSize, typography: Typography) {
+    init(page: ReflowPage, size: CGSize, typography: Typography, source: CGPDFPage? = nil) {
         self.page = page
+        self.source = source
         content = page.blocks.map(\.joined)
         var result: [Line] = []
         var top: CGFloat = 0
@@ -454,6 +478,13 @@ final class BookLayout {
             }
             let typesetter = CTTypesetterCreateWithAttributedString(string)
             if !result.isEmpty { top += round(typography.points * (typography.paragraphSpacing + (heading ? 0.35 : 0))) }
+            if block.role == .figure, let rect = block.lines.first?.bounds, !rect.isEmpty {
+                let height = min(size.height, size.width * rect.height / rect.width)
+                result.append(Line(block: index, offset: 0, text: string.string, top: top, bottom: top + height,
+                                   baseline: top + height / 2, indent: 0, drawing: CTLineCreateWithAttributedString(string)))
+                top += height
+                continue
+            }
             var offset = 0
             while offset < string.length {
                 let width = max(1, size.width - indent)

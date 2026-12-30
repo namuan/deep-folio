@@ -25,6 +25,18 @@ enum ReflowLayout {
                 lines.append(line)
             }
         }
+        if !page.imageRegions.isEmpty {
+            for region in page.imageRegions {
+                let above = lines.prefix { $0.bounds.minY >= region.maxY }
+                result.blocks += paragraphs(Array(above), body: body)
+                lines.removeFirst(above.count)
+                let figure = SourceLine(page: page.index, range: NSRange(location: 0, length: 0), bounds: region,
+                                        font: nil, size: 0, text: "Source figure")
+                result.blocks.append(ReflowBlock(role: .figure, lines: [figure]))
+            }
+            result.blocks += paragraphs(lines, body: body)
+            return result
+        }
         guard !lines.isEmpty, let groups = readingOrder(lines, bounds: page.bounds) else {
             result.fallback = .unreliable
             return result
@@ -38,7 +50,7 @@ enum ReflowLayout {
         guard position < 0.09 || position > 0.91, line.text.count <= 80 else { return nil }
         let text = line.text.lowercased()
         guard text.range(of: #"^(chapter|part|section|book)\b"#, options: .regularExpression) == nil else { return nil }
-        let normalized = text.replacingOccurrences(of: #"^\d+$|^page \d+$"#, with: "#", options: .regularExpression)
+        let normalized = text.replacingOccurrences(of: #"^\d+$|^page \d+(?: of \d+)?$"#, with: "#", options: .regularExpression)
         return (position < 0.09 ? "bottom:" : "top:") + normalized
     }
 

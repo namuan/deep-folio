@@ -91,7 +91,7 @@ struct ReaderAppearance: View {
     private var previewPage: ReflowPage {
         var sample = ReflowPage(index: 0, bounds: .zero)
         if let page {
-            let body = page.blocks.dropFirst(block).filter { $0.role != .heading }
+            let body = page.blocks.dropFirst(block).filter { $0.role != .heading && $0.role != .figure }
             let start = body.firstIndex { $0.text.count >= 40 } ?? body.startIndex
             sample.blocks = Array(body[start...].prefix(3))
         }

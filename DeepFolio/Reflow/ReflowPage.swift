@@ -11,7 +11,7 @@ struct SourceLine: Codable, Equatable, Sendable {
 
 struct ReflowBlock: Codable, Equatable, Sendable {
     enum Role: String, Codable {
-        case heading, paragraph, listItem
+        case heading, paragraph, listItem, figure
     }
 
     let role: Role

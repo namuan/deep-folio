@@ -1,5 +1,6 @@
 import PDFKit
 import SQLite3
+import SwiftUI
 import XCTest
 @testable import DeepFolio
 
@@ -73,14 +74,60 @@ final class ReflowTests: XCTestCase {
         XCTAssertTrue(last.blocks.contains { $0.text == "A new chapter" && $0.role == .heading })
     }
 
-    func testSpecKeepsComplexPagesAvailableAsOriginals() async throws {
+    func testSpecRendersInlineSourceFigures() async throws {
         let spec = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Evidence-Based-Mobile-PDF-Reader-Spec", withExtension: "pdf"))
         let (store, book) = try await imported(Data(contentsOf: spec))
         let engine = ReflowEngine(store: store, book: book)
-        let diagram = try await engine.page(at: 1)
-        XCTAssertNotNil(diagram.fallback)
-        let wireframes = try await engine.page(at: 2)
-        XCTAssertNotNil(wireframes.fallback)
+        let pdf = try XCTUnwrap(PDFDocument(url: spec))
+        for index in 0..<4 {
+            let page = try await engine.readingPage(at: index)
+            let layout = BookLayout(page: page, size: CGSize(width: 350, height: 650), typography: Typography(),
+                                    source: pdf.page(at: index)?.pageRef)
+            for block in page.blocks.indices where page.blocks[block].role == .figure {
+                let image = try XCTUnwrap(layout.figure(at: block))
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "Spec page \(index + 1) figure \(block)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                let line = try XCTUnwrap(layout.lines.firstIndex { $0.block == block })
+                XCTAssertEqual(layout.lineIndex(for: layout.anchor(at: line)), line)
+                XCTAssertLessThanOrEqual(layout.lines[line].bottom - layout.lines[line].top, 650)
+            }
+            let locator = FigureLocator()
+            for sheet in layout.sheets.indices {
+                let view = PagedText(layout: layout, sheet: sheet, ink: .black, paper: .white,
+                                     grainOpacity: 0, increaseContrast: false, highlight: nil,
+                                     highlightColor: .clear, focusTint: .orange, focusPosition: 0.4,
+                                     focusBoldness: 0.5, focusBackgroundOpacity: 0.2, focusFontScale: 1.05,
+                                     cinematic: true, figures: locator)
+                let host = UIHostingController(rootView: view.frame(width: 350, height: 650).ignoresSafeArea())
+                let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+                let window = UIWindow(windowScene: scene)
+                window.rootViewController = host
+                window.isHidden = false
+                defer { window.isHidden = true }
+                host.view.frame = CGRect(x: 0, y: 0, width: 350, height: 650)
+                host.view.layoutIfNeeded()
+                let canvas = try XCTUnwrap(locator.canvas)
+                XCTAssertEqual(canvas.bounds.size, CGSize(width: 350, height: 650))
+                let image = UIGraphicsImageRenderer(size: canvas.bounds.size).image { renderer in
+                    UIColor.white.setFill()
+                    renderer.fill(canvas.bounds)
+                    canvas.layer.render(in: renderer.cgContext)
+                }
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "Reader \(index + 1) sheet \(sheet + 1)"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+                let range = layout.sheets[sheet]
+                for line in layout.lines[range] where page.blocks[line.block].role == .figure {
+                    let y = (line.top + line.bottom) / 2 - layout.lines[range.lowerBound].top
+                    XCTAssertEqual(locator.page(at: CGPoint(x: 175, y: y), viewport: canvas.bounds.size), index)
+                }
+            }
+            XCTAssertNil(page.fallback, "Page \(index + 1)")
+            XCTAssertEqual(page.blocks.filter { $0.role == .figure }.count, [3, 1, 1, 2][index], "Page \(index + 1): \(page.blocks.map(\.text))")
+        }
         let document = try OpenDocument(file: store.file(for: book), book: book)
         XCTAssertEqual(document.pdf.pageCount, 4)
     }
@@ -142,6 +189,39 @@ final class ReflowTests: XCTestCase {
         defer { sqlite3_close(db) }
         XCTAssertEqual(opened, SQLITE_OK)
         XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK)
+    }
+
+    func testStandaloneImageRegionsUsePDFCoordinatesAndRejectOverlaps() throws {
+        let bounds = CGRect(x: 0, y: 0, width: 420, height: 580)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 40)).image { $0.fill(CGRect(x: 0, y: 0, width: 40, height: 40)) }
+        let data = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            for (index, y) in [180, 90, 180, 180].enumerated() {
+                context.beginPage()
+                for top in [90, 370] {
+                    ("A paragraph of sample prose." as NSString).draw(at: CGPoint(x: 36, y: top), withAttributes: [.font: UIFont.systemFont(ofSize: 16)])
+                }
+                image.draw(in: CGRect(x: 40, y: y, width: 180, height: 140))
+                if index == 2 { image.draw(in: CGRect(x: 50, y: 200, width: 100, height: 80)) }
+                if index == 3 { context.cgContext.stroke(CGRect(x: 0, y: 0, width: 120, height: 50)) }
+            }
+            context.beginPage()
+            image.draw(in: bounds)
+        }
+        let pdf = try XCTUnwrap(PDFDocument(data: data))
+        func extract(_ index: Int) throws -> ReflowExtraction {
+            try ReflowExtraction(page: XCTUnwrap(pdf.page(at: index)), index: index)
+        }
+        let mixed = try extract(0)
+        XCTAssertEqual(mixed.imageRegions, [CGRect(x: 40, y: 260, width: 180, height: 140)])
+        XCTAssertNil(mixed.fallback)
+        XCTAssertEqual(ReflowLayout.build(mixed, neighbors: []).blocks.map(\.role), [.paragraph, .figure, .paragraph])
+        XCTAssertTrue(try extract(1).imageRegions.isEmpty)
+        for index in 2...3 {
+            let page = try extract(index)
+            XCTAssertTrue(page.imageRegions.isEmpty)
+            XCTAssertEqual(page.fallback, .complex)
+        }
+        XCTAssertEqual(try extract(4).fallback, .noText)
     }
 
     func testMixedGraphicsAndAmbiguousTablesDoNotBecomeIncompleteText() async throws {

@@ -47,6 +47,7 @@ struct SelectionText: Identifiable {
         for page in pages {
             guard page.fallback == nil else { break }
             for (index, block) in page.blocks.enumerated() {
+                guard block.role != .figure else { continue }
                 let string = block.text
                 guard !string.isEmpty else { continue }
                 if !text.isEmpty { text += "\n\n" }

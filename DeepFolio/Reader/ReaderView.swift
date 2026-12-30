@@ -58,6 +58,7 @@ struct ReaderView: View {
     @State private var appliedBrightness: CGFloat?
     @State private var showBrightness = false
     @State private var showingSourcePeek = false
+    @State private var figures = FigureLocator()
     @State private var sourcePeekPage = 0
     @AccessibilityFocusState private var sourcePeekFocused: Bool
 
@@ -538,7 +539,7 @@ struct ReaderView: View {
                                         position = ReadingPosition(page: anchor.page, anchor: anchor)
                                     },
                                     onLookup: { word in lookup = LookupTerm(word: word) },
-                                    highlights: highlights, selectBlock: selectionHandler)
+                                    figures: figures, highlights: highlights, selectBlock: selectionHandler)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .id(key.size)
@@ -558,7 +559,7 @@ struct ReaderView: View {
                                focusBoldness: preferences.focusBoldness,
                                focusBackgroundOpacity: preferences.focusBackgroundOpacity,
                                focusFontScale: preferences.focusFontScale, cinematic: cinematic,
-                               highlights: highlights, selectBlock: selectionHandler)
+                               figures: figures, highlights: highlights, selectBlock: selectionHandler)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
@@ -652,6 +653,11 @@ private extension ReaderView {
     }
 
     func handleTap(_ point: CGPoint, width: CGFloat) {
+        if reading, layout?.page.fallback == nil, let page = figures.page(at: point, viewport: viewport) {
+            sourcePeekPage = page
+            showingSourcePeek = true
+            return
+        }
         let middle = width / 3..<(width * 2 / 3)
         if middle.contains(point.x) {
             if contextTint {
@@ -746,7 +752,8 @@ private extension ReaderView {
                     Self.logger.debug("Reflow load discarded stale page=\(number, privacy: .public)")
                     return
                 }
-                let layout = BookLayout(page: part, size: target.key.size, typography: target.key.type)
+                let layout = BookLayout(page: part, size: target.key.size, typography: target.key.type,
+                                        source: part.blocks.contains { $0.role == .figure } ? book.pdf.page(at: number)?.pageRef : nil)
                 layouts[number] = layout
                 let sourceLineCount = part.blocks.reduce(0) { $0 + $1.lines.count }
                 Self.logger.notice("Reflow layout prepared page=\(number, privacy: .public) fallback=\(part.fallback?.rawValue ?? "none", privacy: .public) blocks=\(part.blocks.count, privacy: .public) sourceLines=\(sourceLineCount, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) sheets=\(layout.sheets.count, privacy: .public) layoutWidth=\(target.key.size.width, privacy: .public) layoutHeight=\(target.key.size.height, privacy: .public)")

@@ -20,6 +20,25 @@ private final class ReadingScrollView: UIScrollView {
 }
 
 @MainActor
+final class FigureLocator {
+    weak var canvas: ReadingCanvas?
+
+    func page(at point: CGPoint, viewport: CGSize) -> Int? {
+        guard let canvas else { return nil }
+        let y = point.y - (viewport.height - canvas.bounds.height) / 2
+        for run in canvas.runs {
+            for index in run.range {
+                let line = run.layout.lines[index]
+                if (line.top...line.bottom).contains(y - run.origin), run.layout.page.blocks[line.block].role == .figure {
+                    return run.layout.page.index
+                }
+            }
+        }
+        return nil
+    }
+}
+
+@MainActor
 final class ReadingCanvas: UIView {
     fileprivate static let logger = Logger(subsystem: "app.deepfolio.reader", category: "ReadingCanvas")
     fileprivate var runs: [TextRun] = []
@@ -80,7 +99,8 @@ final class ReadingCanvas: UIView {
         for run in runs {
             for index in run.range {
                 let line = run.layout.lines[index]
-                guard run.layout.page.blocks[line.block].role != .heading else { continue }
+                let role = run.layout.page.blocks[line.block].role
+                guard role != .heading, role != .figure else { continue }
                 let top = run.origin + line.top
                 let bottom = run.origin + line.bottom
                 guard bottom > 0, top < bounds.height else { continue }
@@ -285,6 +305,19 @@ final class ReadingCanvas: UIView {
                 let top = run.origin + line.top
                 if top >= bounds.height { break }
                 if run.origin + line.bottom <= 0 { continue }
+                if let image = run.layout.figure(at: line.block), let bitmap = image.cgImage {
+                    let height = line.bottom - line.top
+                    let width = height * image.size.width / image.size.height
+                    let x = (bounds.width - width) / 2
+                    context.draw(bitmap, in: CGRect(x: x, y: bounds.height - top - height, width: width, height: height))
+                    let element = UIAccessibilityElement(accessibilityContainer: self)
+                    element.accessibilityLabel = "Source figure, page \(run.layout.page.index + 1)"
+                    element.accessibilityTraits = .image
+                    element.accessibilityFrameInContainerSpace = CGRect(x: x, y: top, width: width, height: height)
+                    elements.append(element)
+                    lastBlock = nil
+                    continue
+                }
                 let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
                 let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
                 let strength = frame.weights[key] ?? 0
@@ -377,6 +410,7 @@ struct PagedText: UIViewRepresentable {
     let focusFontScale: Double
     let cinematic: Bool
 
+    var figures: FigureLocator? = nil
     var highlights: [BookHighlight] = []
     var selectBlock: ((ParagraphFocus.Key) -> Void)? = nil
 
@@ -406,6 +440,7 @@ struct PagedText: UIViewRepresentable {
         }
         view.runs = [TextRun(layout: layout, range: range, origin: -layout.lines[range.lowerBound].top)]
         ReadingCanvas.logger.notice("Paged reflow update page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) rangeStart=\(range.lowerBound, privacy: .public) rangeEnd=\(range.upperBound, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) canvasWidth=\(view.bounds.width, privacy: .public) canvasHeight=\(view.bounds.height, privacy: .public)")
+        figures?.canvas = view
         view.selectBlock = selectBlock
         view.marks = [layout.page.index: layout.highlightRanges(highlights)]
         view.ink = UIColor(ink)
@@ -442,6 +477,7 @@ struct ContinuousText: UIViewRepresentable {
     let cinematic: Bool
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
+    let figures: FigureLocator
     let highlights: [BookHighlight]
     let selectBlock: ((ParagraphFocus.Key) -> Void)?
 
@@ -508,6 +544,7 @@ struct ContinuousText: UIViewRepresentable {
             scrollView = scroll
             updateAnchor = reader.onRead
             updateLookup = reader.onLookup
+            reader.figures.canvas = canvas
             canvas.selectBlock = reader.selectBlock
             canvas.marks = reader.layouts.mapValues { $0.highlightRanges(reader.highlights) }
             canvas.ink = UIColor(reader.ink)
