@@ -13,8 +13,11 @@ final class LibraryModel {
         let restored: Bool
         let stats: ReadingStats
 
+        let store: LibraryStore
+
         @MainActor
         init(store: LibraryStore, book: Book, password: String? = nil) throws {
+            self.store = store
             id = book.id
             document = try OpenDocument(file: store.file(for: book), book: book, password: password)
             reflow = ReflowEngine(store: store, book: book)

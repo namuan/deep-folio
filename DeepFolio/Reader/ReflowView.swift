@@ -28,6 +28,21 @@ final class ReadingCanvas: UIView {
     var grainOpacity: CGFloat = 0
     var increaseContrast = false
     var highlight: Passage?
+    var marks: [Int: [Int: [NSRange]]] = [:]
+    var selectBlock: ((ParagraphFocus.Key) -> Void)?
+
+    @objc func selectPassage(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        let y = gesture.location(in: self).y
+        for run in runs {
+            guard let index = run.range.first(where: {
+                let line = run.layout.lines[$0]
+                return (line.top...line.bottom).contains(y - run.origin)
+            }) else { continue }
+            selectBlock?(.init(page: run.layout.page.index, block: run.layout.lines[index].block))
+            return
+        }
+    }
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
     var focusTint = UIColor.systemYellow
     var focusPosition = ParagraphFocus.defaultFocusYFraction {
@@ -279,6 +294,18 @@ final class ReadingCanvas: UIView {
                 context.scaleBy(x: fitted.scale,
                                 y: ParagraphFocus.scale(for: strength, activation: frame.activation,
                                                         focusedSize: focusFontScale))
+                for range in marks[key.page]?[key.block] ?? [] {
+                    let hit = NSIntersectionRange(range, NSRange(location: line.offset, length: line.text.utf16.count))
+                    guard hit.length > 0 else { continue }
+                    let x1 = CTLineGetOffsetForStringIndex(line.drawing, hit.location, nil)
+                    let x2 = CTLineGetOffsetForStringIndex(line.drawing, NSMaxRange(hit), nil)
+                    let rect = CGRect(x: min(x1, x2) - width / 2, y: line.baseline - line.bottom + 2,
+                                      width: abs(x2 - x1), height: line.bottom - line.top - 4)
+                    context.setFillColor(UIColor.systemYellow.withAlphaComponent(0.18).cgColor)
+                    context.fill(rect)
+                    context.setFillColor(UIColor.systemOrange.cgColor)
+                    context.fill(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: 1.5))
+                }
                 let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength, boldness: focusBoldness)
                 if cinematic {
                     context.setAlpha(ParagraphFocus.cinematicOpacity(
@@ -350,8 +377,14 @@ struct PagedText: UIViewRepresentable {
     let focusFontScale: Double
     let cinematic: Bool
 
+    var highlights: [BookHighlight] = []
+    var selectBlock: ((ParagraphFocus.Key) -> Void)? = nil
+
     func makeUIView(context: Context) -> ReadingCanvas {
         let view = ReadingCanvas()
+        if selectBlock != nil {
+            view.addGestureRecognizer(UILongPressGestureRecognizer(target: view, action: #selector(ReadingCanvas.selectPassage(_:))))
+        }
         view.isOpaque = false
         view.contentMode = .redraw
         return view
@@ -373,6 +406,8 @@ struct PagedText: UIViewRepresentable {
         }
         view.runs = [TextRun(layout: layout, range: range, origin: -layout.lines[range.lowerBound].top)]
         ReadingCanvas.logger.notice("Paged reflow update page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) rangeStart=\(range.lowerBound, privacy: .public) rangeEnd=\(range.upperBound, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) canvasWidth=\(view.bounds.width, privacy: .public) canvasHeight=\(view.bounds.height, privacy: .public)")
+        view.selectBlock = selectBlock
+        view.marks = [layout.page.index: layout.highlightRanges(highlights)]
         view.ink = UIColor(ink)
         view.paper = UIColor(paper)
         view.grainOpacity = CGFloat(grainOpacity)
@@ -407,6 +442,8 @@ struct ContinuousText: UIViewRepresentable {
     let cinematic: Bool
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
+    let highlights: [BookHighlight]
+    let selectBlock: ((ParagraphFocus.Key) -> Void)?
 
     func makeUIView(context: Context) -> UIScrollView {
         let scroll = ReadingScrollView(frame: CGRect(origin: .zero, size: size))
@@ -416,6 +453,9 @@ struct ContinuousText: UIViewRepresentable {
         scroll.delegate = coordinator
         scroll.showsVerticalScrollIndicator = false
         scroll.addSubview(coordinator.canvas)
+        if selectBlock != nil {
+            scroll.addGestureRecognizer(UILongPressGestureRecognizer(target: coordinator.canvas, action: #selector(ReadingCanvas.selectPassage(_:))))
+        }
         scroll.onLayout = { [weak coordinator, weak scroll] in
             guard let scroll else { return }
             coordinator?.layoutChanged(scroll)
@@ -468,6 +508,8 @@ struct ContinuousText: UIViewRepresentable {
             scrollView = scroll
             updateAnchor = reader.onRead
             updateLookup = reader.onLookup
+            canvas.selectBlock = reader.selectBlock
+            canvas.marks = reader.layouts.mapValues { $0.highlightRanges(reader.highlights) }
             canvas.ink = UIColor(reader.ink)
             canvas.paper = UIColor(reader.paper)
             canvas.grainOpacity = CGFloat(reader.grainOpacity)

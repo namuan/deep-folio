@@ -509,6 +509,11 @@ final class BookLayout {
     }
 
     func lineIndex(for anchor: Passage) -> Int? {
+        guard let location = resolve(anchor) else { return nil }
+        return lines.lastIndex { $0.block == location.block && $0.offset <= location.offset }
+    }
+
+    private func resolve(_ anchor: Passage) -> (block: Int, offset: Int)? {
         guard anchor.page == page.index, !anchor.context.isEmpty else { return nil }
         func matches(_ block: Int, _ offset: Int) -> Bool {
             let value = content[block]
@@ -518,15 +523,12 @@ final class BookLayout {
             let source = page.blocks[block].lines[sourceIndex]
             return source.page == anchor.sourcePage && source.bounds == anchor.rect
         }
-        func line(_ block: Int, _ offset: Int) -> Int? {
-            lines.lastIndex { $0.block == block && $0.offset <= offset }
-        }
         if content.indices.contains(anchor.block), matches(anchor.block, anchor.offset) {
-            return line(anchor.block, anchor.offset)
+            return (anchor.block, anchor.offset)
         }
         let shifted = content.indices.filter { matches($0, anchor.offset) }
-        if shifted.count == 1 { return line(shifted[0], anchor.offset) }
-        var match: Int?
+        if shifted.count == 1 { return (shifted[0], anchor.offset) }
+        var match: (Int, Int)?
         for index in content.indices {
             let text = content[index].text as NSString
             var start = 0
@@ -535,12 +537,26 @@ final class BookLayout {
                 guard range.location != NSNotFound else { break }
                 if matches(index, range.location) {
                     guard match == nil else { return nil }
-                    match = line(index, range.location)
+                    match = (index, range.location)
                 }
                 start = NSMaxRange(range)
             }
         }
         return match
+    }
+
+    func highlightRanges(_ marks: [BookHighlight]) -> [Int: [NSRange]] {
+        var ranges: [Int: [NSRange]] = [:]
+        for mark in marks {
+            for part in mark.parts where part.anchor.page == page.index {
+                guard let location = resolve(part.anchor) else { continue }
+                let text = content[location.block].text as NSString
+                let range = NSRange(location: location.offset, length: part.text.utf16.count)
+                guard NSMaxRange(range) <= text.length, text.substring(with: range) == part.text else { continue }
+                ranges[location.block, default: []].append(range)
+            }
+        }
+        return ranges
     }
 
     func sheet(containing anchor: Passage?) -> Int {

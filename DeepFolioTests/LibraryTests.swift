@@ -15,6 +15,50 @@ final class LibraryTests: XCTestCase {
         try FileManager.default.removeItem(at: base)
     }
 
+    func testHighlightsSpanPagesPersistExportAndCascade() async throws {
+        let source = base.appending(path: "test.pdf")
+        try SampleBook.make().write(to: source)
+        let store = try LibraryStore(root: root)
+        let book = try await store.importPDF(source)
+        func page(_ number: Int, _ text: String) -> ReflowPage {
+            let line = SourceLine(page: number, range: NSRange(location: 0, length: text.utf16.count),
+                                  bounds: .zero, font: nil, size: 12, text: text)
+            return ReflowPage(index: number, bounds: .zero, blocks: [.init(role: .paragraph, lines: [line])])
+        }
+        let pages = [page(0, "🌱 The garden"), page(1, "is quiet today.")]
+        let selection = SelectionText(pages: pages)
+        let range = (selection.text as NSString).range(of: "garden\n\nis quiet")
+        let mark = try XCTUnwrap(selection.highlight(range))
+        XCTAssertEqual(mark.parts.count, 2)
+        XCTAssertEqual(mark.parts[0].anchor.offset, 7)
+        for width in [CGFloat(65), CGFloat(320)] {
+            let layout = BookLayout(page: pages[0], size: CGSize(width: width, height: 80), typography: Typography())
+            XCTAssertEqual(layout.highlightRanges([mark])[0], [NSRange(location: 7, length: 6)])
+            let next = BookLayout(page: pages[1], size: CGSize(width: width, height: 80), typography: Typography())
+            XCTAssertEqual(next.highlightRanges([mark])[0], [NSRange(location: 0, length: 8)])
+        }
+        var shifted = pages[0]
+        shifted.blocks.insert(page(0, "A title").blocks[0], at: 0)
+        let rebuilt = BookLayout(page: shifted, size: CGSize(width: 300, height: 600), typography: Typography())
+        XCTAssertEqual(rebuilt.highlightRanges([mark])[1], [NSRange(location: 7, length: 6)])
+        XCTAssertNil(selection.highlight(NSRange(location: 0, length: 0)))
+        XCTAssertNil(selection.highlight(NSRange(location: NSNotFound, length: 1)))
+        try store.saveHighlight(mark, for: book.id)
+        try store.saveHighlight(try XCTUnwrap(selection.highlight(range)), for: book.id)
+        let reopened = try LibraryStore(root: root)
+        XCTAssertEqual(try reopened.highlights(for: book.id), [mark])
+        let output = BookHighlight.markdown([mark], title: "Garden", chapters: ChapterMap(chapters: [Chapter(title: "Spring", page: 0)], pageCount: 3))
+        XCTAssertTrue(output.contains("# Garden"))
+        XCTAssertTrue(output.contains("Spring"))
+        XCTAssertTrue(output.contains("Pages 1–2"))
+        XCTAssertTrue(output.contains("> garden\n> \n> is quiet"))
+        try reopened.deleteHighlight(mark.id, for: book.id)
+        XCTAssertTrue(try store.highlights(for: book.id).isEmpty)
+        try store.saveHighlight(mark, for: book.id)
+        try await store.remove(book)
+        XCTAssertTrue(try reopened.highlights(for: book.id).isEmpty)
+    }
+
     func testReimportAndRestartPreserveProgressAndOriginal() async throws {
         let source = base.appending(path: "first.pdf")
         let renamed = base.appending(path: "another.pdf")
@@ -122,6 +166,10 @@ final class LibraryTests: XCTestCase {
         try XCTUnwrap(pdf.dataRepresentation(options: options)).write(to: source)
         let item = try await store.importPDF(source)
         XCTAssertTrue(item.locked)
+        let anchor = Passage(page: 0, block: 0, offset: 0, sourcePage: 0, rect: nil, context: "Private")
+        let mark = BookHighlight(id: UUID(), parts: [.init(anchor: anchor, lastPage: 0, text: "Private")])
+        XCTAssertThrowsError(try store.saveHighlight(mark, for: item.id))
+        XCTAssertTrue(try store.highlights(for: item.id).isEmpty)
         let cover = try await store.cover(for: item)
         XCTAssertNil(cover)
         let file = store.file(for: item)

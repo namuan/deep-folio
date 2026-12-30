@@ -119,6 +119,7 @@ The preview uses PDFKit and Core Graphics. It keeps the existing original and ra
 - [ ] **5.1b** Show meaningful import status and close remaining shelf-management gaps.
 - [ ] **5.2** Add local full-text search with snippets, next/previous match and return to reading position. Support text selection and copying where permitted. Explain when no searchable text is available.
 - [ ] **5.3** Persist bookmarks, highlights and notes using source-backed ranges. Support creation, editing, deletion and navigation across page boundaries. Export selected book highlights and notes as Markdown with title, chapter and source-page references via the system share sheet.
+  - Reflow selection and highlights: [Reader guide](docs/Guide.md#copy-and-highlight-passages). Selection uses the current and adjacent loaded text pages. Highlights are separate from the rebuildable cache. Bookmarks, notes, editing saved ranges and choosing an export subset remain open.
 - [ ] **5.4** Add an explicitly started local Wi-Fi upload page with short-lived pairing, size limits and the same validation as Files. Request local network access only here. Stop on demand, timeout or backgrounding. Do not expose library downloads or leave a listener running.
 
 **Exit:** Import over Wi-Fi, stop the server, tag a book, search, annotate across a page break, change type size, rebuild IR and relaunch. Verify all anchors and exported Markdown against the original. Confirm expired pairing fails and deletion clears search results and annotations.

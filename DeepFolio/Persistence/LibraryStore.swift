@@ -87,6 +87,16 @@ actor LibraryStore {
                 CREATE INDEX bookTagName ON bookTag(name COLLATE NOCASE);
                 """)
         }
+        migrator.registerMigration("highlights-v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE highlight (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    bookID TEXT NOT NULL REFERENCES book(id) ON DELETE CASCADE,
+                    parts BLOB NOT NULL,
+                    UNIQUE(bookID, parts)
+                );
+                """)
+        }
         try migrator.migrate(database)
         let records = try database.read { try Book.fetchAll($0) }
         for record in records where record.staged != nil {
@@ -215,6 +225,38 @@ actor LibraryStore {
                 INSERT INTO readingStats (bookID, seconds, pages) VALUES (?, ?, ?)
                 ON CONFLICT(bookID) DO UPDATE SET seconds = seconds + excluded.seconds, pages = pages + excluded.pages
                 """, arguments: [id, seconds, max(0, pages)])
+        }
+    }
+
+    nonisolated func highlights(for bookID: String) throws -> [BookHighlight] {
+        try database.read { db in
+            let rows = try Row.fetchAll(db, sql: "SELECT id, parts FROM highlight WHERE bookID = ?", arguments: [bookID])
+            return try rows.map { row -> BookHighlight in
+                let parts = try JSONDecoder().decode([BookHighlight.Part].self, from: row["parts"])
+                guard !parts.isEmpty, let id = UUID(uuidString: row["id"]) else { throw CocoaError(.fileReadCorruptFile) }
+                return BookHighlight(id: id, parts: parts)
+            }.sorted {
+                ($0.start.page, $0.start.block, $0.start.offset) < ($1.start.page, $1.start.block, $1.start.offset)
+            }
+        }
+    }
+
+    nonisolated func saveHighlight(_ mark: BookHighlight, for bookID: String) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let data = try encoder.encode(mark.parts)
+        try database.write { db in
+            guard !mark.parts.isEmpty, let book = try Book.fetchOne(db, key: bookID), !book.locked else {
+                throw CocoaError(.fileWriteNoPermission)
+            }
+            try db.execute(sql: "INSERT INTO highlight (id, bookID, parts) VALUES (?, ?, ?) ON CONFLICT(bookID, parts) DO NOTHING",
+                           arguments: [mark.id.uuidString, bookID, data])
+        }
+    }
+
+    nonisolated func deleteHighlight(_ id: UUID, for bookID: String) throws {
+        try database.write { db in
+            try db.execute(sql: "DELETE FROM highlight WHERE id = ? AND bookID = ?", arguments: [id.uuidString, bookID])
         }
     }
 

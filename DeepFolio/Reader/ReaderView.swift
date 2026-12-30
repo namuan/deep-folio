@@ -36,6 +36,10 @@ struct ReaderView: View {
     @State private var showingAppearance = false
     @State private var cinematic = true
     @State private var showingContents = false
+    @State private var highlights: [BookHighlight] = []
+    @State private var selection: SelectionText?
+    @State private var browsingHighlights = false
+    @State private var highlightLoadFailed = false
     @State private var showingFootnotes = false
     @State private var jumping = false
     @State private var destination = ""
@@ -80,6 +84,27 @@ struct ReaderView: View {
         return ChapterMap(chapters: entries, pageCount: book.pdf.pageCount)
     }
     private var reading: Bool { position.mode == .reflow }
+    private var canHighlight: Bool { book.pdf.allowsCopying && !book.pdf.isEncrypted }
+
+    private var selectionHandler: ((ParagraphFocus.Key) -> Void)? {
+        guard canHighlight else { return nil }
+        return { key in selectBlock(key) }
+    }
+
+    private func selectBlock(_ focus: ParagraphFocus.Key) {
+        guard canHighlight, let current = layouts[focus.page], current.page.fallback == nil else { return }
+        var pages = [current.page]
+        if let prior = layouts[focus.page - 1], prior.page.fallback == nil { pages.insert(prior.page, at: 0) }
+        if let next = layouts[focus.page + 1], next.page.fallback == nil { pages.append(next.page) }
+        let value = SelectionText(pages: pages, focus: focus)
+        guard value.initial.length > 0 else { return }
+        hideTask?.cancel()
+        selection = value
+    }
+
+    private func reloadHighlights() throws {
+        highlights = try session.store.highlights(for: session.id)
+    }
     private var index: Int { reading ? position.page : position.originalPage }
     private var layout: BookLayout? { layouts[position.page] }
     private var sheet: Int { layout?.sheet(containing: position.anchor) ?? 0 }
@@ -149,6 +174,9 @@ struct ReaderView: View {
         }
         .onAppear {
             activeSince = Date()
+            if canHighlight {
+                do { try reloadHighlights() } catch { highlightLoadFailed = true }
+            }
             scheduleHide()
         }
         .onChange(of: position) { old, value in
@@ -225,6 +253,23 @@ struct ReaderView: View {
             .presentationDetents([.large])
             .accessibilityIdentifier("sourcePeekView")
         }
+        .sheet(item: $selection, onDismiss: scheduleHide) { value in
+            PassagePicker(selection: value) { mark in
+                try session.store.saveHighlight(mark, for: session.id)
+                try reloadHighlights()
+            }
+        }
+        .sheet(isPresented: $browsingHighlights, onDismiss: scheduleHide) {
+            HighlightsBrowser(title: book.title, chapters: chapters, marks: highlights) { mark in
+                enteringFromEnd = false
+                dismissContext()
+                position = ReadingPosition(page: mark.start.page, anchor: mark.start)
+            } remove: { id in
+                try session.store.deleteHighlight(id, for: session.id)
+                try reloadHighlights()
+            }
+        }
+        .alert("Couldn’t load highlights", isPresented: $highlightLoadFailed) { Button("OK") {} }
         .sheet(isPresented: $showingAppearance) {
             ReaderAppearance(page: layout?.page, block: position.anchor?.block ?? 0, scale: scale,
                              preferences: $preferences, cinematic: $cinematic)
@@ -335,6 +380,21 @@ struct ReaderView: View {
                 .accessibilityLabel("Library")
                 .accessibilityIdentifier("close")
                 Text(book.title).font(.headline).lineLimit(1).frame(maxWidth: .infinity)
+                if canHighlight {
+                    Menu {
+                        if reading, let layout, !layout.sheets.isEmpty {
+                            Button("Select text", systemImage: "selection.pin.in.out") {
+                                let line = position.anchor.flatMap { layout.lineIndex(for: $0) } ?? 0
+                                selectBlock(.init(page: layout.page.index, block: layout.lines[line].block))
+                            }
+                        }
+                        Button("Highlights", systemImage: "list.bullet") { browsingHighlights = true }
+                    } label: {
+                        Image(systemName: "highlighter").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Text and highlights")
+                    .accessibilityIdentifier("highlightMenu")
+                }
                 Button {
                     showingContents = true
                 } label: {
@@ -477,7 +537,8 @@ struct ReaderView: View {
                                     onRead: { anchor in
                                         position = ReadingPosition(page: anchor.page, anchor: anchor)
                                     },
-                                    onLookup: { word in lookup = LookupTerm(word: word) })
+                                    onLookup: { word in lookup = LookupTerm(word: word) },
+                                    highlights: highlights, selectBlock: selectionHandler)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .id(key.size)
@@ -496,7 +557,8 @@ struct ReaderView: View {
                                focusPosition: preferences.focusPosition,
                                focusBoldness: preferences.focusBoldness,
                                focusBackgroundOpacity: preferences.focusBackgroundOpacity,
-                               focusFontScale: preferences.focusFontScale, cinematic: cinematic)
+                               focusFontScale: preferences.focusFontScale, cinematic: cinematic,
+                               highlights: highlights, selectBlock: selectionHandler)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
@@ -584,7 +646,7 @@ private extension ReaderView {
         hideTask = Task {
             try? await Task.sleep(for: .seconds(5))
             guard !Task.isCancelled, chromeVisible, !showingAppearance, !showingContents,
-                  !showingFootnotes, lookup == nil, !jumping else { return }
+                  !showingFootnotes, lookup == nil, !jumping, selection == nil, !browsingHighlights else { return }
             chromeVisible = false
         }
     }

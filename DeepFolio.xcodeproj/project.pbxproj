@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0C71294B0EFECB50122AAE2D /* ReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73DE7F18D4C981BC79E13BAC /* ReadingTests.swift */; };
 		0EC102F65BBE593A3149322D /* ReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 964DE994507FBA73857E31D6 /* ReaderTests.swift */; };
+		197F86FE4049590DA4EE1C04 /* Highlights.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD77813F73915327678E2AE8 /* Highlights.swift */; };
 		1F69958ACD3CCED50A0B030B /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72375E4BE54753019C62C753 /* LibraryModel.swift */; };
 		21BBF5486F62220AEFA76DC8 /* GRDB.txt in Resources */ = {isa = PBXBuildFile; fileRef = 2F491D98FF527EB2ABAF1C4F /* GRDB.txt */; };
 		27510B1F6E988A1B9A7CAF6E /* LibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E45DC2EFEAA380ED3ACE70D /* LibraryTests.swift */; };
@@ -76,6 +77,7 @@
 		9EB1BD8E26138AE3F801A853 /* LibraryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStore.swift; sourceTree = "<group>"; };
 		A50C9BED1ED4E266C5C9190C /* DeepFolioTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DeepFolioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA3ACC8D8285EBBE90C12D90 /* DeepFolio.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DeepFolio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD77813F73915327678E2AE8 /* Highlights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Highlights.swift; sourceTree = "<group>"; };
 		B9BF26DF408EC1998C7FC68A /* DeepFolioUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = DeepFolioUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D2E58001F4947C67CC21EFC4 /* DeepFolioApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeepFolioApp.swift; sourceTree = "<group>"; };
 		D5486E4B141A9AF2ECA57500 /* BookLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookLayout.swift; sourceTree = "<group>"; };
@@ -122,6 +124,7 @@
 			isa = PBXGroup;
 			children = (
 				D5486E4B141A9AF2ECA57500 /* BookLayout.swift */,
+				AD77813F73915327678E2AE8 /* Highlights.swift */,
 				9A18463178D5FD50A4CAFC60 /* OriginalPage.swift */,
 				6A01F2268BC0DEC9AD902806 /* ReaderAppearance.swift */,
 				67E5AFA6C91CF3FB113B6F8E /* ReaderView.swift */,
@@ -374,6 +377,7 @@
 			files = (
 				829889A8B52E4C7632621EDC /* BookLayout.swift in Sources */,
 				623DC7E0DF15E7D59E29B194 /* DeepFolioApp.swift in Sources */,
+				197F86FE4049590DA4EE1C04 /* Highlights.swift in Sources */,
 				EB79A7EFFEA89FF5F00700F9 /* HomeView.swift in Sources */,
 				1F69958ACD3CCED50A0B030B /* LibraryModel.swift in Sources */,
 				54D25671121449DD4EC808A3 /* LibraryStore.swift in Sources */,

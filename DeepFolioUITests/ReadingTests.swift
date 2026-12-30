@@ -400,6 +400,74 @@ final class ReadingTests: XCTestCase {
     }
 
     @MainActor
+    func testSelectHighlightReopenAndDelete() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        let paragraph = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six'")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 6))
+        paragraph.press(forDuration: 0.8)
+        let save = app.buttons["saveHighlight"]
+        XCTAssertTrue(save.waitForExistence(timeout: 4))
+        capture("Select passage")
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 4))
+        capture("Saved highlight")
+        app.buttons["next"].tap()
+        app.terminate()
+        app.launch()
+        let menu = app.buttons["highlightMenu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 8))
+        menu.tap()
+        app.buttons["Highlights"].tap()
+        let row = app.buttons["highlightRow"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("At six"))
+        XCTAssertTrue(app.buttons["exportHighlights"].exists)
+        capture("Highlights browser")
+        row.tap()
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        menu.tap()
+        app.buttons["Highlights"].tap()
+        row.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        XCTAssertTrue(row.waitForNonExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["exportHighlights"].exists)
+    }
+
+    @MainActor
+    func testScrollSelectionCopyAndShare() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 5))
+        app.buttons["appearance"].tap()
+        app.segmentedControls.buttons["Scroll"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.scrollViews["continuous"].waitForExistence(timeout: 5))
+        let paragraph = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'At six'")).firstMatch
+        XCTAssertTrue(paragraph.waitForExistence(timeout: 5))
+        paragraph.press(forDuration: 0.8)
+        let copy = app.buttons["copySelection"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 4))
+        copy.tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 4))
+        paragraph.press(forDuration: 0.8)
+        app.buttons["saveHighlight"].tap()
+        XCTAssertTrue(copy.waitForNonExistence(timeout: 4))
+        capture("Scroll highlight")
+        app.buttons["highlightMenu"].tap()
+        app.buttons["Highlights"].tap()
+        app.buttons["exportHighlights"].tap()
+        XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 6) || app.staticTexts["Highlights.md"].exists)
+        capture("Markdown share")
+    }
+
+    @MainActor
     func testWordLookupCardOutsideTapDismisses() {
         let app = XCUIApplication()
         app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString

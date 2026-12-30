@@ -21,6 +21,12 @@ New books open in **Reflow** with paged text on warm sepia. **PDF** shows the or
 
 Processing starts when a book opens, including after import. It uses a separate PDFKit document, saves each completed page locally and resumes missing pages on the next open. The first open after an upgrade may take longer to prepare. To keep your existing books, install over the previous version with the same bundle ID and team; do not uninstall first.
 
+## Copy and highlight passages
+
+In **Reflow**, press and hold a paragraph, or tap the highlighter in the top bar and choose **Select text**. The paragraph starts selected. Drag the handles to adjust the range, then choose **Copy** or **Highlight**. You can extend a selection into adjacent loaded text pages, but not across an original-PDF fallback. Selection is unavailable for encrypted or copy-restricted PDFs.
+
+Open **Highlighter → Highlights** to see the current book’s passages in reading order. Tap a passage to jump back to it, or swipe left to delete it. **Export Markdown** opens the iOS share sheet for `Highlights.md`, including the book title, chapter and original PDF page references. Highlights stay in the local library, not in the original PDF. Deleting a book deletes its highlights.
+
 ## Run in Simulator
 
 From the project directory on a Mac with Xcode installed:
