@@ -59,6 +59,7 @@ struct ReaderView: View {
     @State private var showBrightness = false
     @State private var showingSourcePeek = false
     @State private var figures = FigureLocator()
+    @State private var enlargedFigure: EnlargedFigure?
     @State private var sourcePeekPage = 0
     @AccessibilityFocusState private var sourcePeekFocused: Bool
 
@@ -235,6 +236,20 @@ struct ReaderView: View {
         .tint(theme.ink)
         .background(theme.background.ignoresSafeArea())
         .preferredColorScheme(preferences.autoAppearance ? nil : theme.scheme)
+        .fullScreenCover(item: $enlargedFigure, onDismiss: {
+            if chromeVisible { scheduleHide() }
+        }) { figure in
+            FigureViewer(image: figure.image) { enlargedFigure = nil }
+                .ignoresSafeArea()
+                .overlay(alignment: .topTrailing) {
+                    Button { enlargedFigure = nil } label: {
+                        Image(systemName: "xmark.circle.fill").font(.title).foregroundStyle(.white, .black.opacity(0.7))
+                            .frame(width: 48, height: 48)
+                    }
+                    .accessibilityLabel("Close figure")
+                    .padding(.horizontal)
+                }
+        }
         .sheet(isPresented: $showingSourcePeek, onDismiss: {
             sourcePeekFocused = true
             if chromeVisible { scheduleHide() }
@@ -653,9 +668,8 @@ private extension ReaderView {
     }
 
     func handleTap(_ point: CGPoint, width: CGFloat) {
-        if reading, layout?.page.fallback == nil, let page = figures.page(at: point, viewport: viewport) {
-            sourcePeekPage = page
-            showingSourcePeek = true
+        if reading, layout?.page.fallback == nil, let figure = figures.figure(at: point, viewport: viewport) {
+            enlargedFigure = figure
             return
         }
         let middle = width / 3..<(width * 2 / 3)

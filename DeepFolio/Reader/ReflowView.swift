@@ -19,18 +19,111 @@ private final class ReadingScrollView: UIScrollView {
     }
 }
 
+struct EnlargedFigure: Identifiable {
+    let id = UUID()
+    let page: Int
+    let region: CGRect
+    let image: UIImage
+}
+
+struct FigureViewer: UIViewRepresentable {
+    let image: UIImage
+    let close: () -> Void
+
+    func makeUIView(context: Context) -> FigureScrollView {
+        let scroll = FigureScrollView(image: image)
+        scroll.close = close
+        return scroll
+    }
+
+    func updateUIView(_ view: FigureScrollView, context: Context) {}
+}
+
+final class FigureScrollView: UIScrollView, UIScrollViewDelegate {
+    private let picture: UIImageView
+    private var fittedSize = CGSize.zero
+    var close: (() -> Void)?
+
+    init(image: UIImage) {
+        picture = UIImageView(image: image)
+        super.init(frame: .zero)
+        delegate = self
+        backgroundColor = .black
+        contentInsetAdjustmentBehavior = .never
+        showsVerticalScrollIndicator = false
+        showsHorizontalScrollIndicator = false
+        picture.isAccessibilityElement = true
+        picture.accessibilityLabel = "Enlarged figure"
+        addSubview(picture)
+        contentSize = image.size
+        let tap = UITapGestureRecognizer(target: self, action: #selector(doubleTap))
+        tap.numberOfTapsRequired = 2
+        addGestureRecognizer(tap)
+        let swipe = UISwipeGestureRecognizer(target: self, action: #selector(dismissFigure))
+        swipe.direction = .down
+        addGestureRecognizer(swipe)
+        panGestureRecognizer.require(toFail: swipe)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer is UISwipeGestureRecognizer { return zoomScale <= minimumZoomScale + 0.001 }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != fittedSize, !bounds.isEmpty else { return }
+        fittedSize = bounds.size
+        let fit = min(bounds.width / picture.bounds.width, bounds.height / picture.bounds.height)
+        maximumZoomScale = max(minimumZoomScale, fit * 6)
+        minimumZoomScale = fit
+        maximumZoomScale = fit * 6
+        zoomScale = fit
+        scrollViewDidZoom(self)
+        contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
+    }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { picture }
+
+    func scrollViewDidZoom(_ scrollView: UIScrollView) {
+        let x = max(0, (bounds.width - picture.frame.width) / 2)
+        let y = max(0, (bounds.height - picture.frame.height) / 2)
+        contentInset = UIEdgeInsets(top: y, left: x, bottom: y, right: x)
+    }
+
+    @objc private func dismissFigure() { close?() }
+    @objc private func doubleTap(_ tap: UITapGestureRecognizer) {
+        toggleZoom(at: tap.location(in: picture), animated: true)
+    }
+
+    func toggleZoom(at point: CGPoint, animated: Bool) {
+        if zoomScale > minimumZoomScale + 0.001 {
+            setZoomScale(minimumZoomScale, animated: animated)
+        } else {
+            let width = bounds.width / (minimumZoomScale * 3)
+            let height = bounds.height / (minimumZoomScale * 3)
+            zoom(to: CGRect(x: point.x - width / 2, y: point.y - height / 2, width: width, height: height), animated: animated)
+        }
+    }
+}
+
 @MainActor
 final class FigureLocator {
     weak var canvas: ReadingCanvas?
 
-    func page(at point: CGPoint, viewport: CGSize) -> Int? {
+    func figure(at point: CGPoint, viewport: CGSize) -> EnlargedFigure? {
         guard let canvas else { return nil }
         let y = point.y - (viewport.height - canvas.bounds.height) / 2
         for run in canvas.runs {
             for index in run.range {
                 let line = run.layout.lines[index]
-                if (line.top...line.bottom).contains(y - run.origin), run.layout.page.blocks[line.block].role == .figure {
-                    return run.layout.page.index
+                if (line.top...line.bottom).contains(y - run.origin), run.layout.page.blocks[line.block].role == .figure,
+                   let region = run.layout.page.blocks[line.block].lines.first?.bounds,
+                   abs(point.x - viewport.width / 2) <= (line.bottom - line.top) * region.width / region.height / 2,
+                   let image = run.layout.figure(at: line.block, enlarged: true) {
+                    return EnlargedFigure(page: run.layout.page.index, region: region, image: image)
                 }
             }
         }
@@ -58,7 +151,9 @@ final class ReadingCanvas: UIView {
                 let line = run.layout.lines[$0]
                 return (line.top...line.bottom).contains(y - run.origin)
             }) else { continue }
-            selectBlock?(.init(page: run.layout.page.index, block: run.layout.lines[index].block))
+            let block = run.layout.lines[index].block
+            guard run.layout.page.blocks[block].role != .figure else { return }
+            selectBlock?(.init(page: run.layout.page.index, block: block))
             return
         }
     }
@@ -207,6 +302,7 @@ final class ReadingCanvas: UIView {
                 let top = run.origin + line.top
                 let bottom = run.origin + line.bottom
                 guard point.y >= top, point.y <= bottom else { continue }
+                guard run.layout.page.blocks[line.block].role != .figure else { return nil }
                 let width = CGFloat(CTLineGetTypographicBounds(line.drawing, nil, nil, nil))
                 let key = ParagraphFocus.Key(page: run.layout.page.index, block: line.block)
                 let strength = frame.weights[key] ?? 0
@@ -315,6 +411,7 @@ final class ReadingCanvas: UIView {
                     element.accessibilityTraits = .image
                     element.accessibilityFrameInContainerSpace = CGRect(x: x, y: top, width: width, height: height)
                     elements.append(element)
+                    drawnLineCount += 1
                     lastBlock = nil
                     continue
                 }

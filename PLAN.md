@@ -83,9 +83,10 @@ The preview uses PDFKit and Core Graphics. It keeps the existing original and ra
 - [x] **2.4a Order and join:** Order clear paired columns below spanning headings, join likely split paragraphs across adjacent pages and distinguish selected hyphen cases.
 - [ ] **2.4b** Handle nested and irregular columns, spanning regions, additional languages and ambiguous compound words. Measure joins against labeled pages.
 - [x] **2.5a Cache:** Store versioned blocks and fallback reasons in SQLite per page. Resume after interruption, rebuild incompatible entries and cascade deletion without updating reading progress.
-- [ ] **2.5b** Add block-level confidence, footnote links, outline anchors and source regions for tables, equations and figures.
+- [x] **2A** Preserve standalone images, framed diagrams, aligned tables and isolated equations as inline source regions. Open a higher-resolution crop with pinch, double-tap, pan and dismissal in paged and continuous reading. Keep ambiguous layouts in PDF view.
+- [ ] **2.5b** Add block-level confidence, footnote links and outline anchors.
 - [x] **2.6a** Keep the source page visible in Reflow when text is unavailable, protected, or recognized as unsafe to reorder. Allow direct PDF comparison at the same page.
-- [ ] **2.6b** Preserve difficult blocks as insets and add column-snap crops. Verify source continuity at mixed-mode boundaries.
+- [ ] **2.6b** Add column-snap crops. Verify source continuity at mixed-mode boundaries across the validation corpus.
 - [ ] **2.7** Generate previews lazily and render source crops up to 300 DPI on demand within a measured memory budget. Evict rendered assets under pressure. Test cache rebuild and parser-version migration without touching user records.
 
 **Exit:** Run the labeled corpus checks below. Compare mixed-layout books side by side with originals. A difficult page does not disable reflow for the rest of the book. No known silent loss of a chapter, paragraph or figure in the validation sample.

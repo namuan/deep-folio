@@ -17,6 +17,22 @@ enum SampleBook {
         }
         return UIGraphicsPDFRenderer(bounds: paper).pdfData { context in
             context.beginPage()
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["TEST_FIGURES"] == "1" {
+                draw("An illustration between paragraphs.", y: 40, size: 16)
+                let illustration = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 160)).image { renderer in
+                    ink.setFill()
+                    renderer.fill(CGRect(x: 0, y: 0, width: 320, height: 160))
+                    UIColor.systemOrange.setFill()
+                    renderer.cgContext.fillEllipse(in: CGRect(x: 110, y: 30, width: 100, height: 100))
+                }
+                illustration.draw(at: CGPoint(x: 50, y: 100))
+                draw("The equation follows the illustration.", y: 300, size: 16)
+                draw("E = mc²", x: 165, y: 365, width: 170, size: 22)
+                draw("Return here after inspecting the equation.", y: 450, size: 16)
+                return
+            }
+            #endif
             draw("DEEP FOLIO     /     01", y: 38, size: 12)
             draw("The quiet hour", y: 104, size: 35)
             draw("At six the first light reached the window. The street below was still, except for a bicycle leaning into the wind and the soft clink of bottles outside the bakery.", y: 184, size: 18)

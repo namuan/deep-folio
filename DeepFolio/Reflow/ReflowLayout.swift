@@ -26,15 +26,32 @@ enum ReflowLayout {
             }
         }
         if !page.imageRegions.isEmpty {
+            for bullet in lines.filter({ $0.text == "•" }) {
+                guard let marker = lines.firstIndex(of: bullet),
+                      let index = lines.firstIndex(where: {
+                          $0.bounds.minX >= bullet.bounds.maxX - 1 && abs($0.bounds.midY - bullet.bounds.midY) < $0.size * 0.6
+                      }) else { continue }
+                let item = lines[index]
+                lines[index] = SourceLine(page: item.page, range: NSUnionRange(bullet.range, item.range),
+                                          bounds: item.bounds.union(bullet.bounds), font: item.font, size: item.size,
+                                          text: "• " + item.text)
+                lines.remove(at: marker)
+            }
             for region in page.imageRegions {
                 let above = lines.prefix { $0.bounds.minY >= region.maxY }
-                result.blocks += paragraphs(Array(above), body: body)
+                guard let groups = readingOrder(Array(above), bounds: page.bounds) else {
+                    return ReflowPage(index: page.index, bounds: page.bounds, fallback: .complex)
+                }
+                result.blocks += groups.flatMap { paragraphs($0, body: body) }
                 lines.removeFirst(above.count)
                 let figure = SourceLine(page: page.index, range: NSRange(location: 0, length: 0), bounds: region,
                                         font: nil, size: 0, text: "Source figure")
                 result.blocks.append(ReflowBlock(role: .figure, lines: [figure]))
             }
-            result.blocks += paragraphs(lines, body: body)
+            guard let groups = readingOrder(lines, bounds: page.bounds) else {
+                return ReflowPage(index: page.index, bounds: page.bounds, fallback: .complex)
+            }
+            result.blocks += groups.flatMap { paragraphs($0, body: body) }
             return result
         }
         guard !lines.isEmpty, let groups = readingOrder(lines, bounds: page.bounds) else {

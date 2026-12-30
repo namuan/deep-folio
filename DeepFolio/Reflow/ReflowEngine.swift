@@ -1,7 +1,7 @@
 import PDFKit
 
 actor ReflowEngine {
-    static let version = 2
+    static let version = 3
     private let store: LibraryStore
     private let book: Book
     private var document: PDFDocument?

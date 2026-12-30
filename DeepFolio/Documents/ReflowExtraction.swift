@@ -20,7 +20,6 @@ struct ReflowExtraction: Sendable {
             fallback = .complex
             guard !extraction.text.unicodeScalars.contains(where: { $0 == "\u{FFFD}" || $0.properties.generalCategory == .privateUse }),
                   let regions = Self.framedRegions(page, bounds: bounds), !regions.isEmpty else { return }
-            imageRegions = regions
             for selection in extraction.lines {
                 try Task.checkCancellation()
                 let box = selection.bounds(for: page)
@@ -43,14 +42,10 @@ struct ReflowExtraction: Sendable {
                    first.text != "•", second.text != "•" { return }
             }
             fallback = nil
+            organizeRegions(regions)
             return
         }
         guard !extraction.text.isEmpty else { fallback = .noText; return }
-        guard extraction.text.rangeOfCharacter(from: CharacterSet(charactersIn: "∫∬∮∏∑√∂∇∞≠≤≥≈")) == nil,
-              !extraction.lines.contains(where: { line in
-                  guard let text = line.string, text.contains("=") else { return false }
-                  return text.contains(where: { "+−*/^²³".contains($0) })
-              }) else { fallback = .complex; return }
         guard let string = page.string as NSString?, string.length == page.numberOfCharacters,
               !extraction.text.unicodeScalars.contains(where: { $0 == "\u{FFFD}" || $0.properties.generalCategory == .privateUse })
         else { fallback = .unreliable; return }
@@ -87,14 +82,60 @@ struct ReflowExtraction: Sendable {
             fallback = .unreliable
             return
         }
-        if !images.isEmpty {
+        organizeRegions(images)
+    }
+
+    private mutating func extractTables() -> [CGRect] {
+        var rows: [[SourceLine]] = []
+        for line in lines.sorted(by: { $0.bounds.midY > $1.bounds.midY }) {
+            if let first = rows.last?.first, abs(first.bounds.midY - line.bounds.midY) < min(first.size, line.size) * 0.45 {
+                rows[rows.count - 1].append(line)
+            } else {
+                rows.append([line])
+            }
+        }
+        var tables: [CGRect] = []
+        var cells = Set<NSRange>()
+        var start = 0
+        while start < rows.count {
+            let first = rows[start].sorted { $0.bounds.minX < $1.bounds.minX }
+            guard first.count >= 3 else { start += 1; continue }
+            var end = start + 1
+            while end < rows.count, rows[end].count == first.count {
+                let row = rows[end].sorted { $0.bounds.minX < $1.bounds.minX }
+                guard rows[end - 1][0].bounds.midY - row[0].bounds.midY <= 3 * first[0].size,
+                      zip(first, row).allSatisfy({ abs($0.bounds.minX - $1.bounds.minX) < first[0].size * 0.6 }) else { break }
+                end += 1
+            }
+            if end - start >= 3 {
+                let group = rows[start..<end].flatMap { $0 }
+                cells.formUnion(group.map(\.range))
+                tables.append(group.reduce(CGRect.null) { $0.union($1.bounds) }.insetBy(dx: -4, dy: -4))
+            }
+            start = end
+        }
+        lines.removeAll { cells.contains($0.range) }
+        return tables
+    }
+
+    private mutating func organizeRegions(_ images: [CGRect]) {
+        let tables = extractTables()
+        var equations: [CGRect] = []
+        lines.removeAll { line in
+            let math = line.text.contains { "∫∬∮∏∑√∂∇∞≠≤≥≈".contains($0) }
+                || (line.text.contains("=") && line.text.contains { "+−-*/^²³×÷".contains($0) })
+            guard math, line.text.count <= 120,
+                  line.text.range(of: #"\p{L}{4,}|\p{L}+\s+\p{L}{2,}\s+\p{L}+"#, options: .regularExpression) == nil else { return false }
+            equations.append(line.bounds.insetBy(dx: -6, dy: -max(4, line.size * 0.3)))
+            return true
+        }
+        if !images.isEmpty || !equations.isEmpty || !tables.isEmpty {
             fallback = .complex
-            let ordered = images.sorted { $0.maxY > $1.maxY }
+            guard !lines.isEmpty else { return }
+            let ordered = (images + equations + tables).sorted { $0.maxY > $1.maxY }
             for (index, region) in ordered.enumerated() {
-                guard bounds.contains(region), region.width >= 24, region.height >= 24,
+                guard bounds.contains(region), region.width >= 24, region.height >= 12,
                       index == 0 || ordered[index - 1].minY > region.maxY,
-                      lines.contains(where: { $0.bounds.minY > region.maxY }),
-                      lines.contains(where: { $0.bounds.maxY < region.minY }),
                       lines.allSatisfy({ $0.bounds.minY > region.maxY || $0.bounds.maxY < region.minY }) else { return }
             }
             imageRegions = ordered
@@ -145,9 +186,9 @@ struct ReflowExtraction: Sendable {
         for offset in range.location..<NSMaxRange(range) {
             if let scalar = UnicodeScalar(text.character(at: offset)), CharacterSet.whitespacesAndNewlines.contains(scalar) { continue }
             if let previous, offset > previous + 1 {
-                let a = page.characterBounds(at: previous)
-                let b = page.characterBounds(at: offset)
-                if !a.isEmpty, !b.isEmpty, b.minX - a.maxX > size * 1.3 {
+                let a = page.selection(for: NSRange(location: previous, length: 1))?.bounds(for: page) ?? page.characterBounds(at: previous)
+                let b = page.selection(for: NSRange(location: offset, length: 1))?.bounds(for: page) ?? page.characterBounds(at: offset)
+                if !a.isEmpty, !b.isEmpty, b.minX - a.maxX > size * 1.3 || b.minX - a.minX > size * 2.5 {
                     runs.append(NSRange(location: start, length: offset - start))
                     start = offset
                 }

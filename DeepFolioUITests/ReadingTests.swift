@@ -438,6 +438,61 @@ final class ReadingTests: XCTestCase {
     }
 
     @MainActor
+    func testInlineFiguresInPagesAndScroll() throws {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launchEnvironment["TEST_FIGURES"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        let images = app.images.matching(identifier: "Source figure, page 1")
+        let illustration = images.element(boundBy: 0)
+        let equation = images.element(boundBy: 1)
+        let close = app.buttons["Close figure"]
+        let enlarged = app.images["Enlarged figure"]
+        guard illustration.waitForExistence(timeout: 6) else {
+            capture("Missing illustration")
+            XCTFail(String(app.debugDescription.prefix(3500)))
+            return
+        }
+        capture("Paged illustrations")
+        let original = illustration.frame
+        illustration.tap()
+        guard close.waitForExistence(timeout: 4) else { capture("Failed to open"); XCTFail("Figure did not open"); return }
+        XCTAssertTrue(enlarged.waitForExistence(timeout: 3))
+        let fitted = enlarged.frame
+        capture("Fitted illustration")
+        enlarged.doubleTap()
+        XCTAssertGreaterThan(enlarged.frame.width, fitted.width * 1.5)
+        capture("Zoomed illustration")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).doubleTap()
+        XCTAssertEqual(enlarged.frame.width, fitted.width, accuracy: 2)
+        enlarged.swipeDown()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 4))
+        XCTAssertTrue(illustration.waitForExistence(timeout: 4))
+        XCTAssertEqual(illustration.frame.minY, original.minY, accuracy: 2)
+        if !app.buttons["appearance"].exists { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap() }
+        app.buttons["appearance"].tap()
+        app.segmentedControls.buttons["Scroll"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.scrollViews["continuous"].waitForExistence(timeout: 5))
+        guard equation.waitForExistence(timeout: 4) else { capture("Missing equation"); XCTFail("No equation"); return }
+        let top = equation.frame.minY
+        capture("Scroll figures")
+        equation.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 4))
+        capture("Equation viewer")
+        let width = enlarged.frame.width
+        enlarged.pinch(withScale: 2, velocity: 2)
+        XCTAssertGreaterThan(enlarged.frame.width, width * 1.2)
+        enlarged.swipeLeft()
+        XCTAssertTrue(close.exists)
+        close.tap()
+        XCTAssertTrue(equation.waitForExistence(timeout: 4))
+        XCTAssertEqual(equation.frame.minY, top, accuracy: 2)
+    }
+
+    @MainActor
     func testScrollSelectionCopyAndShare() {
         let app = XCUIApplication()
         app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString

@@ -429,14 +429,15 @@ final class BookLayout {
     private let source: CGPDFPage?
     private let previews = NSCache<NSNumber, UIImage>()
 
-    func figure(at block: Int) -> UIImage? {
+    func figure(at block: Int, enlarged: Bool = false) -> UIImage? {
         guard page.blocks[block].role == .figure, let source, let rect = page.blocks[block].lines.first?.bounds,
               !rect.isEmpty else { return nil }
         let key = NSNumber(value: block)
-        if let cached = previews.object(forKey: key) { return cached }
+        if !enlarged, let cached = previews.object(forKey: key) { return cached }
         let format = UIGraphicsImageRendererFormat()
         format.opaque = true
-        format.scale = min(3, 1500 / max(rect.width, rect.height))
+        let longest = max(rect.width, rect.height)
+        format.scale = enlarged ? min(12, 3072 / longest) : min(5, 1500 / longest)
         let image = UIGraphicsImageRenderer(size: rect.size, format: format).image { renderer in
             let context = renderer.cgContext
             context.setFillColor(UIColor.white.cgColor)
@@ -445,6 +446,7 @@ final class BookLayout {
             context.scaleBy(x: 1, y: -1)
             context.drawPDFPage(source)
         }
+        if enlarged { return image }
         previews.countLimit = 4
         previews.setObject(image, forKey: key)
         return image
@@ -479,7 +481,7 @@ final class BookLayout {
             let typesetter = CTTypesetterCreateWithAttributedString(string)
             if !result.isEmpty { top += round(typography.points * (typography.paragraphSpacing + (heading ? 0.35 : 0))) }
             if block.role == .figure, let rect = block.lines.first?.bounds, !rect.isEmpty {
-                let height = min(size.height, size.width * rect.height / rect.width)
+                let height = min(size.height, size.width * rect.height / rect.width, rect.height * max(1.5, points / 12))
                 result.append(Line(block: index, offset: 0, text: string.string, top: top, bottom: top + height,
                                    baseline: top + height / 2, indent: 0, drawing: CTLineCreateWithAttributedString(string)))
                 top += height
@@ -600,6 +602,7 @@ final class BookLayout {
         let range = sheets[sheet]
         let offset = point.y + lines[range.lowerBound].top
         guard let line = lines[range].first(where: { offset >= $0.top && offset <= $0.bottom }) else { return nil }
+        guard page.blocks[line.block].role != .figure else { return nil }
         let x = point.x - line.indent
         guard x >= 0 else { return nil }
         let position = CTLineGetStringIndexForPosition(line.drawing, CGPoint(x: x, y: 0))

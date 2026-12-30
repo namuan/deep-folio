@@ -122,7 +122,18 @@ final class ReflowTests: XCTestCase {
                 let range = layout.sheets[sheet]
                 for line in layout.lines[range] where page.blocks[line.block].role == .figure {
                     let y = (line.top + line.bottom) / 2 - layout.lines[range.lowerBound].top
-                    XCTAssertEqual(locator.page(at: CGPoint(x: 175, y: y), viewport: canvas.bounds.size), index)
+                    let figure = try XCTUnwrap(locator.figure(at: CGPoint(x: 175, y: y), viewport: canvas.bounds.size))
+                    XCTAssertEqual(figure.page, index)
+                    XCTAssertEqual(figure.region, page.blocks[line.block].lines.first?.bounds)
+                    let viewer = FigureScrollView(image: figure.image)
+                    viewer.frame = canvas.bounds
+                    viewer.layoutIfNeeded()
+                    XCTAssertLessThanOrEqual(viewer.contentSize.width, 351)
+                    XCTAssertLessThanOrEqual(viewer.contentSize.height, 651)
+                    viewer.toggleZoom(at: .zero, animated: false)
+                    XCTAssertGreaterThan(viewer.zoomScale, viewer.minimumZoomScale)
+                    viewer.toggleZoom(at: .zero, animated: false)
+                    XCTAssertEqual(viewer.zoomScale, viewer.minimumZoomScale)
                 }
             }
             XCTAssertNil(page.fallback, "Page \(index + 1)")
@@ -224,6 +235,49 @@ final class ReflowTests: XCTestCase {
         XCTAssertEqual(try extract(4).fallback, .noText)
     }
 
+    func testEquationBoundariesAndOrdinaryProse() throws {
+        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 420, height: 580)).pdfData { context in
+            for group in [["E = mc²", "The body of the page.", "a² + b² = c²"],
+                          ["We use x = y + 1 here.", "The next paragraph."],
+                          ["E = mc²"]] {
+                context.beginPage()
+                for (index, text) in group.enumerated() {
+                    (text as NSString).draw(at: CGPoint(x: 45, y: 60 + index * 80), withAttributes: [.font: UIFont.systemFont(ofSize: 18)])
+                }
+            }
+        }
+        let pdf = try XCTUnwrap(PDFDocument(data: data))
+        func layout(_ index: Int) throws -> ReflowPage {
+            let page = try ReflowExtraction(page: XCTUnwrap(pdf.page(at: index)), index: index)
+            return ReflowLayout.build(page, neighbors: [])
+        }
+        XCTAssertEqual(try layout(0).blocks.map(\.role), [.figure, .paragraph, .figure])
+        XCTAssertEqual(try layout(1).blocks.first?.text, "We use x = y + 1 here.")
+        XCTAssertEqual(try layout(2).fallback, .complex)
+    }
+
+    func testUnruledTableStaysBetweenParagraphs() throws {
+        let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 420, height: 580)).pdfData { context in
+            context.beginPage()
+            func draw(_ text: String, _ x: Int, _ y: Int) {
+                (text as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
+            }
+            draw("The results are below.", 30, 40)
+            for row in 0..<3 {
+                for column in 0..<3 { draw("Cell \(row),\(column)", 30 + column * 130, 100 + row * 32) }
+            }
+            draw("The discussion follows.", 30, 230)
+        }
+        let pdf = try XCTUnwrap(PDFDocument(data: data))
+        let extraction = try ReflowExtraction(page: XCTUnwrap(pdf.page(at: 0)), index: 0)
+        let page = ReflowLayout.build(extraction, neighbors: [])
+        XCTAssertEqual(page.blocks.map(\.role), [.paragraph, .figure, .paragraph], "\(extraction.lines.map(\.text))")
+        let region = try XCTUnwrap(extraction.imageRegions.first)
+        XCTAssertTrue(region.contains(CGPoint(x: 31, y: 470)))
+        XCTAssertTrue(region.contains(CGPoint(x: 330, y: 405)))
+        XCTAssertEqual(page.blocks.last?.text, "The discussion follows.")
+    }
+
     func testMixedGraphicsAndAmbiguousTablesDoNotBecomeIncompleteText() async throws {
         let data = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 420, height: 580)).pdfData { context in
             context.beginPage()
@@ -241,6 +295,7 @@ final class ReflowTests: XCTestCase {
             context.beginPage()
             ("A displayed equation" as NSString).draw(at: CGPoint(x: 30, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
             ("∫ f(x) dx = F(x) + C" as NSString).draw(at: CGPoint(x: 90, y: 130), withAttributes: [.font: UIFont.systemFont(ofSize: 16)])
+            ("The explanation follows." as NSString).draw(at: CGPoint(x: 30, y: 185), withAttributes: [.font: UIFont.systemFont(ofSize: 14)])
             context.beginPage()
             for row in 0..<4 {
                 ("Left-hand text" as NSString).draw(at: CGPoint(x: 30, y: 100 + row * 24), withAttributes: [.font: UIFont.systemFont(ofSize: 15)])
@@ -250,11 +305,14 @@ final class ReflowTests: XCTestCase {
         let (store, book) = try await imported(data)
         let engine = ReflowEngine(store: store, book: book)
         let graphic = try await engine.page(at: 0)
-        XCTAssertEqual(graphic.fallback, .complex)
+        XCTAssertNil(graphic.fallback)
+        XCTAssertEqual(graphic.blocks.map(\.role), [.paragraph, .figure])
         let table = try await engine.page(at: 1)
         XCTAssertNotNil(table.fallback, String(describing: table))
         let equation = try await engine.page(at: 2)
-        XCTAssertNotNil(equation.fallback)
+        XCTAssertNil(equation.fallback)
+        XCTAssertEqual(equation.blocks.map(\.role), [.paragraph, .figure, .paragraph])
+        XCTAssertEqual(equation.blocks.last?.text, "The explanation follows.")
         let staggered = try await engine.page(at: 3)
         XCTAssertNotNil(staggered.fallback, "Never interleave staggered columns")
     }

@@ -21,7 +21,9 @@ A native iPhone reader that fits the text to your screen and keeps the original 
 
 **Keep a passage.** Press and hold a paragraph in Reflow, adjust the selection, then copy or highlight it. Open the highlighter menu to revisit saved passages or [export them as Markdown](docs/Guide.md#copy-and-highlight-passages) with chapter and page references.
 
-**Check the original.** Tap **Source page** to zoom in on a figure, equation or footnote. Close it to return to the same passage. Switch between **Reflow**, **PDF** and **Text** whenever you need to compare the layout or extraction.
+**Inspect a figure.** Tap an inline illustration, table or equation to open it full screen. Pinch or double-tap to zoom, drag to pan, then close it or swipe down when zoomed out.
+
+**Check the original.** Tap **Source page** to see the full layout. Close it to return to the same passage. Switch between **Reflow**, **PDF** and **Text** whenever you need to compare the layout or extraction.
 
 **Pick up where you stopped.** Leave a book open to resume at your passage. A temporary tint marks your place. The chapter progress line stays visible when the controls fade, and a reading-time estimate appears once you’ve built up enough history.
 
