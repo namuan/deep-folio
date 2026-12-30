@@ -216,6 +216,9 @@ struct ReaderView: View {
         .onChange(of: showingFootnotes) { _, showing in
             if showing { hideTask?.cancel() } else if chromeVisible { scheduleHide() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+            Task { await session.reflow.releaseResources() }
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 activeSince = Date()
@@ -239,7 +242,7 @@ struct ReaderView: View {
         .fullScreenCover(item: $enlargedFigure, onDismiss: {
             if chromeVisible { scheduleHide() }
         }) { figure in
-            FigureViewer(image: figure.image) { enlargedFigure = nil }
+            FigureViewer(figure: figure, engine: session.reflow) { enlargedFigure = nil }
                 .ignoresSafeArea()
                 .overlay(alignment: .topTrailing) {
                     Button { enlargedFigure = nil } label: {

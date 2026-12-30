@@ -1,3 +1,4 @@
+import Combine
 import CoreText
 import UIKit
 
@@ -427,28 +428,37 @@ final class BookLayout {
     let page: ReflowPage
     let lines: [Line]
     private let source: CGPDFPage?
-    private let previews = NSCache<NSNumber, UIImage>()
+    static let previewBudget = 8 * 1024 * 1024
+    private var previews: [(block: Int, image: UIImage, bytes: Int)] = []
+    private(set) var previewBytes = 0
+    private var pressure: AnyCancellable?
 
-    func figure(at block: Int, enlarged: Bool = false) -> UIImage? {
+    func discardPreviews() {
+        previews.removeAll()
+        previewBytes = 0
+    }
+
+    func figure(at block: Int) -> UIImage? {
         guard page.blocks[block].role == .figure, let source, let rect = page.blocks[block].lines.first?.bounds,
               !rect.isEmpty else { return nil }
-        let key = NSNumber(value: block)
-        if !enlarged, let cached = previews.object(forKey: key) { return cached }
-        let format = UIGraphicsImageRendererFormat()
-        format.opaque = true
-        let longest = max(rect.width, rect.height)
-        format.scale = enlarged ? min(12, 3072 / longest) : min(5, 1500 / longest)
-        let image = UIGraphicsImageRenderer(size: rect.size, format: format).image { renderer in
-            let context = renderer.cgContext
-            context.setFillColor(UIColor.white.cgColor)
-            context.fill(CGRect(origin: .zero, size: rect.size))
-            context.translateBy(x: -rect.minX, y: rect.maxY)
-            context.scaleBy(x: 1, y: -1)
-            context.drawPDFPage(source)
+        if let index = previews.firstIndex(where: { $0.block == block }) {
+            let hit = previews.remove(at: index)
+            previews.append(hit)
+            return hit.image
         }
-        if enlarged { return image }
-        previews.countLimit = 4
-        previews.setObject(image, forKey: key)
+        let image = FigureRaster.draw(source, region: rect, detail: false)
+        guard let bitmap = image.cgImage else { return image }
+        let bytes = bitmap.bytesPerRow * bitmap.height
+        guard bytes <= Self.previewBudget else { return image }
+        while previewBytes + bytes > Self.previewBudget || previews.count >= 4 {
+            previewBytes -= previews.removeFirst().bytes
+        }
+        if pressure == nil {
+            pressure = NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
+                .sink { [weak self] _ in self?.discardPreviews() }
+        }
+        previews.append((block, image, bytes))
+        previewBytes += bytes
         return image
     }
     let sheets: [Range<Int>]

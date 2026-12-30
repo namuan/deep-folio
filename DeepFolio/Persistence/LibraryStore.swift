@@ -307,7 +307,15 @@ actor LibraryStore {
             try Data.fetchOne(db, sql: "SELECT content FROM reflowPage WHERE bookID = ? AND page = ? AND version = ?",
                               arguments: [id, index, ReflowEngine.version])
         }
-        guard let data, let page = try? JSONDecoder().decode(ReflowPage.self, from: data), page.index == index else { return nil }
+        guard let data, let page = try? JSONDecoder().decode(ReflowPage.self, from: data),
+              page.index == index, !page.bounds.isEmpty, !page.bounds.isInfinite, !page.continuesPrevious,
+              (page.fallback == nil) == !page.blocks.isEmpty,
+              page.blocks.allSatisfy({ block in
+                  !block.lines.isEmpty && block.lines.allSatisfy { line in
+                      line.page == index && !line.text.isEmpty && !line.bounds.isEmpty && !line.bounds.isInfinite
+                          && (block.role != .figure || page.bounds.contains(line.bounds))
+                  }
+              }) else { return nil }
         return page
     }
 

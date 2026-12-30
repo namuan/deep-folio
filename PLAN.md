@@ -87,7 +87,9 @@ The preview uses PDFKit and Core Graphics. It keeps the existing original and ra
 - [ ] **2.5b** Add block-level confidence, footnote links and outline anchors.
 - [x] **2.6a** Keep the source page visible in Reflow when text is unavailable, protected, or recognized as unsafe to reorder. Allow direct PDF comparison at the same page.
 - [ ] **2.6b** Add column-snap crops. Verify source continuity at mixed-mode boundaries across the validation corpus.
-- [ ] **2.7** Generate previews lazily and render source crops up to 300 DPI on demand within a measured memory budget. Evict rendered assets under pressure. Test cache rebuild and parser-version migration without touching user records.
+- [x] **2.7a** Generate previews lazily with byte and count limits, render source crops up to 300 DPI off the main thread, and evict rendered assets on a memory warning. Test cache rebuild and parser upgrades without changing reading progress or highlights.
+- [x] **2.7b** Record a repeatable [simulator baseline](docs/Performance.md) for extraction, cached layouts, preparation, process peak memory and cache payload.
+- [ ] **2.7c** Validate the memory budget under physical-device pressure and repeat measurements with the independent 30-document corpus.
 
 **Exit:** Run the labeled corpus checks below. Compare mixed-layout books side by side with originals. A difficult page does not disable reflow for the rest of the book. No known silent loss of a chapter, paragraph or figure in the validation sample.
 

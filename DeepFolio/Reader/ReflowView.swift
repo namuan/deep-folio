@@ -26,7 +26,28 @@ struct EnlargedFigure: Identifiable {
     let image: UIImage
 }
 
-struct FigureViewer: UIViewRepresentable {
+struct FigureViewer: View {
+    let figure: EnlargedFigure
+    let engine: ReflowEngine
+    let close: () -> Void
+    @State private var detail: UIImage?
+    @State private var reducedMemory = false
+
+    var body: some View {
+        ZoomableFigure(image: detail ?? figure.image, close: close)
+            .task(id: reducedMemory) {
+                guard !reducedMemory else { return }
+                let image = try? await engine.renderFigure(page: figure.page, region: figure.region)
+                if !Task.isCancelled && !reducedMemory { detail = image }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in
+                reducedMemory = true
+                detail = nil
+            }
+    }
+}
+
+private struct ZoomableFigure: UIViewRepresentable {
     let image: UIImage
     let close: () -> Void
 
@@ -36,7 +57,9 @@ struct FigureViewer: UIViewRepresentable {
         return scroll
     }
 
-    func updateUIView(_ view: FigureScrollView, context: Context) {}
+    func updateUIView(_ view: FigureScrollView, context: Context) {
+        view.replaceImage(image)
+    }
 }
 
 final class FigureScrollView: UIScrollView, UIScrollViewDelegate {
@@ -85,6 +108,10 @@ final class FigureScrollView: UIScrollView, UIScrollViewDelegate {
         contentOffset = CGPoint(x: -contentInset.left, y: -contentInset.top)
     }
 
+    func replaceImage(_ image: UIImage) {
+        if picture.image !== image { picture.image = image }
+    }
+
     func viewForZooming(in scrollView: UIScrollView) -> UIView? { picture }
 
     func scrollViewDidZoom(_ scrollView: UIScrollView) {
@@ -122,7 +149,7 @@ final class FigureLocator {
                 if (line.top...line.bottom).contains(y - run.origin), run.layout.page.blocks[line.block].role == .figure,
                    let region = run.layout.page.blocks[line.block].lines.first?.bounds,
                    abs(point.x - viewport.width / 2) <= (line.bottom - line.top) * region.width / region.height / 2,
-                   let image = run.layout.figure(at: line.block, enlarged: true) {
+                   let image = run.layout.figure(at: line.block) {
                     return EnlargedFigure(page: run.layout.page.index, region: region, image: image)
                 }
             }

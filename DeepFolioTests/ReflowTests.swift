@@ -40,12 +40,13 @@ final class ReflowTests: XCTestCase {
         XCTAssertTrue(scan.blocks.isEmpty)
     }
 
-    func testEmptyCachedReflowPageUsesOriginalFallback() async throws {
+    func testEmptyCachedReflowPageRebuildsFromOriginal() async throws {
         let (store, book) = try await imported(SampleBook.make())
         try store.cache(ReflowPage(index: 1, bounds: .zero), for: book.id)
         let page = try await ReflowEngine(store: store, book: book).readingPage(at: 1)
-        XCTAssertEqual(page.fallback, .noText)
-        XCTAssertTrue(page.blocks.isEmpty)
+        XCTAssertNil(page.fallback)
+        XCTAssertTrue(page.blocks.contains { $0.text.contains("Two columns") })
+        XCTAssertEqual(try store.cachedPage(1, for: book.id)?.blocks, page.blocks)
     }
 
     func testRepeatedMarginsAndCrossPageJoinsRespectSourcePages() async throws {
@@ -72,6 +73,63 @@ final class ReflowTests: XCTestCase {
         XCTAssertTrue(next.blocks.contains { $0.text == "Another paragraph starts here." })
         let last = try await engine.page(at: 3)
         XCTAssertTrue(last.blocks.contains { $0.text == "A new chapter" && $0.role == .heading })
+    }
+
+    func testFigureBudgetEvictionAndBackgroundRendering() async throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Evidence-Based-Mobile-PDF-Reader-Spec", withExtension: "pdf"))
+        let (store, book) = try await imported(Data(contentsOf: url))
+        let engine = ReflowEngine(store: store, book: book)
+        let pdf = try XCTUnwrap(PDFDocument(url: url))
+        let page = try await engine.page(at: 0)
+        let layout = BookLayout(page: page, size: CGSize(width: 350, height: 650), typography: Typography(),
+                                source: pdf.page(at: 0)?.pageRef)
+        let blocks = page.blocks.indices.filter { page.blocks[$0].role == .figure }
+        XCTAssertEqual(layout.previewBytes, 0)
+        for block in blocks {
+            let preview = try XCTUnwrap(layout.figure(at: block))
+            XCTAssertTrue(preview === layout.figure(at: block))
+            XCTAssertGreaterThan(layout.previewBytes, 0)
+            XCTAssertLessThanOrEqual(layout.previewBytes, BookLayout.previewBudget)
+        }
+        let first = try XCTUnwrap(blocks.first)
+        let region = try XCTUnwrap(page.blocks[first].lines.first?.bounds)
+        let before = try XCTUnwrap(layout.figure(at: first))
+        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: UIApplication.shared)
+        XCTAssertEqual(layout.previewBytes, 0)
+        XCTAssertFalse(before === layout.figure(at: first))
+        let rendered = try await engine.renderFigure(page: 0, region: region)
+        let detail = try XCTUnwrap(rendered.cgImage)
+        XCTAssertEqual(CGFloat(detail.width) / region.width * 72, 300, accuracy: 1)
+        XCTAssertLessThanOrEqual(detail.bytesPerRow * detail.height, 36 * 1024 * 1024)
+        XCTAssertGreaterThan(detail.width, try XCTUnwrap(before.cgImage).width)
+        let viewer = FigureScrollView(image: before)
+        viewer.frame = CGRect(x: 0, y: 0, width: 350, height: 650)
+        viewer.layoutIfNeeded()
+        viewer.toggleZoom(at: .zero, animated: false)
+        let zoom = viewer.zoomScale
+        viewer.replaceImage(rendered)
+        viewer.layoutIfNeeded()
+        XCTAssertEqual(viewer.zoomScale, zoom)
+        viewer.replaceImage(before)
+        XCTAssertEqual(viewer.zoomScale, zoom)
+        var dense = page
+        dense.blocks = Array(repeating: page.blocks[first], count: 6)
+        let many = BookLayout(page: dense, size: viewer.bounds.size, typography: Typography(), source: pdf.page(at: 0)?.pageRef)
+        let oldest = try XCTUnwrap(many.figure(at: 0))
+        for index in 1..<6 {
+            XCTAssertNotNil(many.figure(at: index))
+            XCTAssertLessThanOrEqual(many.previewBytes, BookLayout.previewBudget)
+        }
+        XCTAssertFalse(oldest === many.figure(at: 0))
+        NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: UIApplication.shared)
+        XCTAssertEqual(many.previewBytes, 0)
+        XCTAssertEqual(layout.previewBytes, 0)
+        await engine.releaseResources()
+        let afterPressure = try await engine.page(at: 0)
+        XCTAssertEqual(afterPressure, page)
+        let cancelled = Task { try await engine.renderFigure(page: 0, region: region) }
+        cancelled.cancel()
+        do { _ = try await cancelled.value; XCTFail("Cancelled render delivered a result") } catch is CancellationError {}
     }
 
     func testSpecRendersInlineSourceFigures() async throws {
@@ -177,7 +235,12 @@ final class ReflowTests: XCTestCase {
             let book = try XCTUnwrap(books.first)
             XCTAssertEqual(book.id, id)
             XCTAssertEqual(book.pageIndex, 2)
-            try await ReflowEngine(store: upgraded, book: book).prepare()
+            let engine = ReflowEngine(store: upgraded, book: book)
+            try await engine.prepare()
+            let page = try await engine.page(at: 0)
+            let selection = SelectionText(pages: [page])
+            let mark = try XCTUnwrap(selection.highlight((selection.text as NSString).range(of: "first light")))
+            try upgraded.saveHighlight(mark, for: id)
         }
         try execute("UPDATE reflowPage SET version = 0 WHERE page = 0; UPDATE reflowPage SET content = X'00' WHERE page = 1")
         let restarted = try LibraryStore(root: root)
@@ -190,8 +253,103 @@ final class ReflowTests: XCTestCase {
         XCTAssertNil(prose.fallback)
         XCTAssertEqual(try restarted.cachedIndices(for: id), [0, 1, 2])
         XCTAssertNotNil(try restarted.cachedPage(1, for: id))
+        let marks = try restarted.highlights(for: id)
+        XCTAssertEqual(marks.count, 1)
+        let layout = BookLayout(page: prose, size: CGSize(width: 350, height: 650), typography: Typography())
+        XCTAssertFalse(layout.highlightRanges(marks).isEmpty)
         XCTAssertEqual(try Data(contentsOf: restarted.file(for: book)), bytes)
         XCTAssertEqual(book.pageIndex, 2)
+    }
+
+    func testReflowPerformanceCorpus() async throws {
+        let spec = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Evidence-Based-Mobile-PDF-Reader-Spec", withExtension: "pdf"))
+        let store = try LibraryStore(root: root)
+        let size = CGSize(width: 350, height: 650)
+        var cold: [Double] = [], warm: [Double] = [], full: [Double] = []
+        var pageCount = 0
+        var fallbackCount = 0
+        for index in 0...30 {
+            let url = root.appending(path: "fixture-\(index).pdf")
+            let data = try index == 30 ? Data(contentsOf: spec) : performanceFixture(index)
+            try data.write(to: url)
+            let book = try await store.importPDF(url)
+            let engine = ReflowEngine(store: store, book: book)
+            let start = CACurrentMediaTime()
+            let page = try await engine.readingPage(at: 0)
+            let first = BookLayout(page: page, size: size, typography: Typography())
+            cold.append((CACurrentMediaTime() - start) * 1000)
+            try await engine.prepare()
+            full.append((CACurrentMediaTime() - start) * 1000)
+            let reopened = ReflowEngine(store: store, book: book)
+            let cachedStart = CACurrentMediaTime()
+            let restored = try await reopened.readingPage(at: 0)
+            let second = BookLayout(page: restored, size: size, typography: Typography())
+            warm.append((CACurrentMediaTime() - cachedStart) * 1000)
+            XCTAssertEqual(first.sheets, second.sheets)
+            XCTAssertEqual(page, restored)
+            for number in 0..<book.pageCount {
+                let result = try XCTUnwrap(store.cachedPage(number, for: book.id))
+                pageCount += 1
+                if result.fallback != nil { fallbackCount += 1 }
+                if index == 30 {
+                    XCTAssertNil(result.fallback)
+                } else if index % 5 == 4 {
+                    XCTAssertEqual(result.fallback, .noText)
+                } else {
+                    XCTAssertNil(result.fallback, "Fixture \(index) page \(number)")
+                    let content = result.blocks.map(\.text).joined(separator: " ")
+                    XCTAssertTrue(content.contains("Start marker \(index):\(number)"))
+                    XCTAssertTrue(content.contains("End marker \(index):\(number)"))
+                    XCTAssertEqual(result.blocks.filter { $0.role == .figure }.count, index % 5 == 0 ? 0 : 1)
+                }
+            }
+        }
+        var db: OpaquePointer?, query: OpaquePointer?
+        defer { sqlite3_finalize(query); sqlite3_close(db) }
+        XCTAssertEqual(sqlite3_open_v2(root.appending(path: "Library.sqlite").path, &db, SQLITE_OPEN_READONLY, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_prepare_v2(db, "SELECT SUM(length(content)) FROM reflowPage", -1, &query, nil), SQLITE_OK)
+        XCTAssertEqual(sqlite3_step(query), SQLITE_ROW)
+        let bytes = sqlite3_column_int64(query, 0)
+        var usage = rusage()
+        XCTAssertEqual(getrusage(RUSAGE_SELF, &usage), 0)
+        func p95(_ samples: [Double]) -> String {
+            String(format: "%.2f", samples.sorted()[Int(ceil(Double(samples.count) * 0.95)) - 1])
+        }
+        let report = "documents=\(cold.count) pages=\(pageCount) fallbacks=\(fallbackCount) coldLayoutP95ms=\(p95(cold)) warmLayoutP95ms=\(p95(warm)) prepareP95ms=\(p95(full)) cacheBytes=\(bytes) processPeakRSSBytes=\(usage.ru_maxrss)"
+        print("ReflowBenchmark \(report)")
+        let attachment = XCTAttachment(string: report)
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func performanceFixture(_ index: Int) -> Data {
+        let bounds = CGRect(x: 0, y: 0, width: 420, height: 580)
+        return UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            let variant = index / 5
+            let font = UIFont.systemFont(ofSize: CGFloat(12 + variant))
+            let image = UIGraphicsImageRenderer(size: CGSize(width: 200, height: 100)).image { renderer in
+                renderer.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
+            }
+            for number in 0..<(variant + 2) {
+                context.beginPage()
+                if index % 5 == 4 { image.draw(in: bounds); continue }
+                func draw(_ text: String, _ x: Int, _ y: Int) {
+                    (text as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: [.font: font])
+                }
+                draw("Start marker \(index):\(number)", 32, 80)
+                switch index % 5 {
+                case 1: image.draw(at: CGPoint(x: 90, y: 150))
+                case 2: draw("a² + b² = c²", 110, 190)
+                case 3:
+                    for row in 0..<3 {
+                        for col in 0..<3 { draw("Item \(row).\(col)", 32 + col * 125, 150 + row * 30) }
+                    }
+                default:
+                    for row in 0..<10 { draw("Light stretched across the quiet valley.", 32, 130 + row * 28) }
+                }
+                draw("End marker \(index):\(number)", 32, 460)
+            }
+        }
     }
 
     private func execute(_ sql: String) throws {
