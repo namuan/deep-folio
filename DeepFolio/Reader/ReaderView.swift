@@ -26,6 +26,7 @@ struct ReaderView: View {
     let saveStats: (Double, Int) -> Void
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
     @ScaledMetric(relativeTo: .body) private var scale = 1.0
     @State private var position: ReadingPosition
     @State private var preferences: ReaderPreferences
@@ -464,6 +465,8 @@ struct ReaderView: View {
             } else if !layout.sheets.isEmpty {
                 if preferences.scrolling {
                     ContinuousText(layouts: layouts, size: key.size, position: position, ink: theme.textInk(preferences.contrast),
+                                    paper: theme.background, grainOpacity: preferences.texture ? ReadingPaper.grainOpacity : 0,
+                                    increaseContrast: systemContrast == .increased,
                                     highlight: contextTint ? position.anchor : nil,
                                     highlightColor: theme.accent.opacity(0.20),
                                     focusTint: theme.accent,
@@ -485,6 +488,8 @@ struct ReaderView: View {
                         )
                 } else {
                     PagedText(layout: layout, sheet: sheet, ink: theme.textInk(preferences.contrast),
+                               paper: theme.background, grainOpacity: preferences.texture ? ReadingPaper.grainOpacity : 0,
+                               increaseContrast: systemContrast == .increased,
                                highlight: contextTint ? position.anchor : nil,
                                highlightColor: theme.accent.opacity(0.20),
                                focusTint: theme.accent,

@@ -1,4 +1,5 @@
 import PDFKit
+import SwiftUI
 import XCTest
 @testable import DeepFolio
 
@@ -46,6 +47,81 @@ final class ReaderTests: XCTestCase {
         XCTAssertEqual(restored, p)
         restored.savePreset(named: "Night")
         XCTAssertEqual(restored.presets.count, 1)
+    }
+
+    func testCinematicDimmingRespectsActualThemeAndTextContrast() {
+        func rgb(_ color: UIColor) -> [CGFloat] {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a))
+            return [r, g, b]
+        }
+        func blended(_ ink: [CGFloat], over paper: [CGFloat], opacity: CGFloat) -> [CGFloat] {
+            zip(ink, paper).map { $0.0 * opacity + $0.1 * (1 - opacity) }
+        }
+        func luminance(_ rgb: [CGFloat]) -> CGFloat {
+            let linear = rgb.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+        }
+        func contrast(_ foreground: [CGFloat], _ background: [CGFloat]) -> CGFloat {
+            let a = luminance(foreground), b = luminance(background)
+            return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        }
+
+        for theme in ReaderPreferences.Theme.allCases {
+            for textContrast in [0.75, 1.0, 1.25] {
+                let ink = UIColor(theme.textInk(textContrast))
+                let paper = UIColor(theme.background)
+                for grain in [CGFloat(0), CGFloat(ReadingPaper.grainOpacity)] {
+                    let backgrounds = [rgb(paper),
+                                       blended([0, 0, 0], over: rgb(paper), opacity: grain),
+                                       blended([1, 1, 1], over: rgb(paper), opacity: grain)]
+                    for increased in [false, true] {
+                        let dimming = ParagraphFocus.cinematicDimming(
+                            ink: ink, paper: paper, grainOpacity: grain, increaseContrast: increased
+                        )
+                        let target: CGFloat = increased ? 7 : 4.5
+                        let label = "\(theme.rawValue), contrast \(textContrast), grain \(grain), increased \(increased)"
+                        XCTAssertGreaterThanOrEqual(dimming, 0, label)
+                        XCTAssertLessThanOrEqual(dimming, increased ? 0.35 : 0.62, label)
+                        for background in backgrounds {
+                            let base = contrast(rgb(ink), background)
+                            let rendered = blended(rgb(ink), over: background, opacity: 1 - dimming)
+                            XCTAssertGreaterThanOrEqual(contrast(rendered, background),
+                                                         min(base, target) - 0.001, label)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testCinematicDimmingPreservesFocusWithoutFadingHeadings() {
+        let theme = ReaderPreferences.Theme.sepia
+        let dimming = ParagraphFocus.cinematicDimming(
+            ink: UIColor(theme.textInk(1)), paper: UIColor(theme.background), grainOpacity: 0, increaseContrast: false
+        )
+        XCTAssertGreaterThan(dimming, 0)
+        XCTAssertLessThan(dimming, 0.62)
+        XCTAssertEqual(ParagraphFocus.cinematicOpacity(dimming: dimming, activation: 1, strength: 0,
+                                                        isHeading: false), 1 - dimming, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.cinematicOpacity(dimming: dimming, activation: 1, strength: 0.5,
+                                                        isHeading: false), 1 - dimming / 2, accuracy: 0.001)
+        XCTAssertEqual(ParagraphFocus.cinematicOpacity(dimming: dimming, activation: 1, strength: 1,
+                                                        isHeading: false), 1)
+        XCTAssertEqual(ParagraphFocus.cinematicOpacity(dimming: dimming, activation: 0, strength: 0,
+                                                        isHeading: false), 1)
+        XCTAssertEqual(ParagraphFocus.cinematicOpacity(dimming: dimming, activation: 1, strength: 0,
+                                                        isHeading: true), 1)
+
+        let parchment = ReaderPreferences.Theme.parchment
+        let lowContrast = ParagraphFocus.cinematicDimming(
+            ink: UIColor(parchment.textInk(0.75)), paper: UIColor(parchment.background),
+            grainOpacity: 0, increaseContrast: false
+        )
+        XCTAssertLessThan(lowContrast, dimming)
+        let lowInk = UIColor(white: 0.7, alpha: 1)
+        XCTAssertEqual(ParagraphFocus.cinematicDimming(ink: lowInk, paper: .white,
+                                                       grainOpacity: 0, increaseContrast: false), 0)
     }
 
     func testParagraphFocusSelectsWholeParagraphNearestViewportCenter() {

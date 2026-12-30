@@ -48,6 +48,8 @@ struct ReadingPaper: View {
     let theme: ReaderPreferences.Theme
     let textured: Bool
 
+    static let grainOpacity = 0.045
+
     private static let grain: UIImage = {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -64,7 +66,7 @@ struct ReadingPaper: View {
     var body: some View {
         theme.background.overlay {
             if textured {
-                Image(uiImage: Self.grain).resizable(resizingMode: .tile).opacity(0.045).accessibilityHidden(true)
+                Image(uiImage: Self.grain).resizable(resizingMode: .tile).opacity(Self.grainOpacity).accessibilityHidden(true)
             }
         }.allowsHitTesting(false)
     }
@@ -81,6 +83,7 @@ struct ReaderAppearance: View {
     @Binding var cinematic: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.colorSchemeContrast) private var systemContrast
     private var theme: ReaderPreferences.Theme {
         preferences.autoAppearance ? (systemScheme == .dark ? .dark : .light) : preferences.theme
     }
@@ -107,7 +110,9 @@ struct ReaderAppearance: View {
             let width = max(1, min(proxy.size.width - 2 * type.margin, type.points * 20))
             let size = CGSize(width: width, height: proxy.size.height - 12)
             let layout = BookLayout(page: previewPage, size: size, typography: type)
-            PagedText(layout: layout, sheet: 0, ink: theme.textInk(preferences.contrast), highlight: nil,
+            PagedText(layout: layout, sheet: 0, ink: theme.textInk(preferences.contrast),
+                      paper: theme.background, grainOpacity: preferences.texture ? ReadingPaper.grainOpacity : 0,
+                      increaseContrast: systemContrast == .increased, highlight: nil,
                       highlightColor: .clear, focusTint: theme.accent, focusPosition: preferences.focusPosition,
                       focusBoldness: preferences.focusBoldness, focusBackgroundOpacity: preferences.focusBackgroundOpacity,
                       focusFontScale: preferences.focusFontScale, cinematic: cinematic)

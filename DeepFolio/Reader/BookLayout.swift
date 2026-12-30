@@ -204,6 +204,83 @@ enum ParagraphFocus {
         return UIColor(red: red * factor, green: green * factor, blue: blue * factor, alpha: alpha)
     }
 
+    // Cap the extra cinematic fade against the actual chosen paper and ink, rather
+    // than applying a fixed alpha on top of the user's Text contrast setting.
+    static func cinematicDimming(ink: UIColor, paper: UIColor, grainOpacity: CGFloat,
+                                 increaseContrast: Bool) -> CGFloat {
+        guard let ink = ContrastRGB(ink), let paper = ContrastRGB(paper) else { return 0 }
+        let preferred: CGFloat = increaseContrast ? 0.35 : 0.62
+        let target: CGFloat = increaseContrast ? 7 : 4.5
+        let grain = min(max(grainOpacity, 0), 1)
+        // The grain is a translucent grayscale image. Check both extremes as
+        // well as the flat paper, so it cannot consume the contrast budget.
+        let backgrounds = [paper, paper.mixed(with: .black, amount: grain),
+                           paper.mixed(with: .white, amount: grain)]
+        let maximum = backgrounds.map { background -> CGFloat in
+            func ratio(at dimming: CGFloat) -> CGFloat {
+                ink.mixed(with: background, amount: dimming).contrast(against: background)
+            }
+            // Respect an intentionally low-contrast preset: do not rewrite the
+            // ink selection, but do not dim it further if it is already below target.
+            guard ratio(at: 0) >= target else { return 0 }
+            if ratio(at: preferred) >= target { return preferred }
+            var low: CGFloat = 0
+            var high = preferred
+            for _ in 0..<16 {
+                let middle = (low + high) / 2
+                if ratio(at: middle) >= target { low = middle } else { high = middle }
+            }
+            return low
+        }.min() ?? 0
+        return maximum
+    }
+
+    static func cinematicOpacity(dimming: CGFloat, activation: CGFloat, strength: CGFloat,
+                                 isHeading: Bool) -> CGFloat {
+        // Headings never participate in focus selection, so keep them legible.
+        if isHeading { return 1 }
+        return 1 - dimming * max(0, activation - strength)
+    }
+
+    private struct ContrastRGB {
+        let red: CGFloat
+        let green: CGFloat
+        let blue: CGFloat
+
+        static let black = ContrastRGB(red: 0, green: 0, blue: 0)
+        static let white = ContrastRGB(red: 1, green: 1, blue: 1)
+
+        init(red: CGFloat, green: CGFloat, blue: CGFloat) {
+            self.red = min(max(red, 0), 1)
+            self.green = min(max(green, 0), 1)
+            self.blue = min(max(blue, 0), 1)
+        }
+
+        init?(_ color: UIColor) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            guard color.getRed(&r, green: &g, blue: &b, alpha: &a), a == 1 else { return nil }
+            self.init(red: r, green: g, blue: b)
+        }
+
+        func mixed(with other: Self, amount: CGFloat) -> Self {
+            Self(red: red + (other.red - red) * amount,
+                 green: green + (other.green - green) * amount,
+                 blue: blue + (other.blue - blue) * amount)
+        }
+
+        private var luminance: CGFloat {
+            func linear(_ value: CGFloat) -> CGFloat {
+                value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        }
+
+        func contrast(against other: Self) -> CGFloat {
+            let a = luminance, b = other.luminance
+            return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+        }
+    }
+
     static func fittedLine(lineWidth: CGFloat, idealCenterX: CGFloat, boundsWidth: CGFloat,
                            requested: CGFloat, inset: CGFloat = 4) -> FittedLine {
         guard lineWidth > 0 else { return FittedLine(scale: 1, centerX: idealCenterX) }
