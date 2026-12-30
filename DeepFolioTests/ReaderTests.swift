@@ -89,6 +89,9 @@ final class ReaderTests: XCTestCase {
         let group = ParagraphFocus.group(centerY: 210, candidates: candidates)
         XCTAssertEqual(group?.center, center)
         XCTAssertEqual(group?.neighbors, Set([before, after]))
+        XCTAssertEqual(ParagraphFocus.weights(for: group, cinematic: true), [center: 1])
+        XCTAssertEqual(ParagraphFocus.weights(for: group).count, 3)
+        XCTAssertTrue(ParagraphFocus.weights(for: nil, cinematic: true).isEmpty)
         XCTAssertGreaterThan(ParagraphFocus.scale(for: .center), ParagraphFocus.scale(for: .neighbor))
         XCTAssertGreaterThan(ParagraphFocus.scale(for: .neighbor), ParagraphFocus.scale(for: .context))
     }

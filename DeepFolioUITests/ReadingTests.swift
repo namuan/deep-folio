@@ -371,6 +371,24 @@ final class ReadingTests: XCTestCase {
         XCTAssertTrue(app.sliders["focusBoldness"].exists)
         XCTAssertTrue(app.sliders["focusBackgroundOpacity"].exists)
         XCTAssertTrue(app.sliders["focusFontScale"].exists)
+        let cinematic = app.switches["cinematic"]
+        XCTAssertEqual(cinematic.value as? String, "0")
+        cinematic.tap()
+        XCTAssertEqual(cinematic.value as? String, "1")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 4))
+        capture("Cinematic paged")
+        app.buttons["appearance"].tap()
+        app.segmentedControls.buttons["Scroll"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.scrollViews["continuous"].waitForExistence(timeout: 4))
+        capture("Cinematic scrolling")
+        app.buttons["appearance"].tap()
+        cinematic.tap()
+        XCTAssertEqual(cinematic.value as? String, "0")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 4))
+        capture("Standard scrolling")
     }
 
     @MainActor

@@ -35,6 +35,7 @@ final class ReadingCanvas: UIView {
     var focusBoldness = ParagraphFocus.defaultFocusBoldness
     var focusBackgroundOpacity = ParagraphFocus.defaultFocusBackgroundOpacity
     var focusFontScale = ParagraphFocus.defaultFocusFontScale
+    var cinematic = false
 
     private struct FocusFrame {
         let activation: CGFloat
@@ -81,7 +82,7 @@ final class ReadingCanvas: UIView {
 
     private func focusFrame() -> FocusFrame {
         let group = focusGroup
-        let nextWeights = ParagraphFocus.weights(for: group)
+        let nextWeights = ParagraphFocus.weights(for: group, cinematic: cinematic)
         let nextActivation: CGFloat = group == nil ? 0 : 1
         let now = CACurrentMediaTime()
         if !hasInitializedFocus {
@@ -245,6 +246,10 @@ final class ReadingCanvas: UIView {
                                 y: ParagraphFocus.scale(for: strength, activation: frame.activation,
                                                         focusedSize: focusFontScale))
                 let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength, boldness: focusBoldness)
+                if cinematic {
+                    let dimming: CGFloat = UIAccessibility.isDarkerSystemColorsEnabled ? 0.35 : 0.62
+                    context.setAlpha(1 - dimming * max(0, frame.activation - strength))
+                }
                 textInk.setFill()
                 let strokeWidth = ParagraphFocus.strokeWidth(for: strength, boldness: focusBoldness)
                 if strokeWidth > 0 {
@@ -304,6 +309,7 @@ struct PagedText: UIViewRepresentable {
     let focusBoldness: Double
     let focusBackgroundOpacity: Double
     let focusFontScale: Double
+    let cinematic: Bool
 
     func makeUIView(context: Context) -> ReadingCanvas {
         let view = ReadingCanvas()
@@ -336,6 +342,7 @@ struct PagedText: UIViewRepresentable {
         view.focusBoldness = CGFloat(focusBoldness)
         view.focusBackgroundOpacity = CGFloat(focusBackgroundOpacity)
         view.focusFontScale = CGFloat(focusFontScale)
+        view.cinematic = cinematic
         view.setNeedsDisplay()
     }
 }
@@ -352,6 +359,7 @@ struct ContinuousText: UIViewRepresentable {
     let focusBoldness: Double
     let focusBackgroundOpacity: Double
     let focusFontScale: Double
+    let cinematic: Bool
     let onRead: (Passage) -> Void
     let onLookup: (String) -> Void
 
@@ -423,6 +431,7 @@ struct ContinuousText: UIViewRepresentable {
             canvas.focusBoldness = CGFloat(reader.focusBoldness)
             canvas.focusBackgroundOpacity = CGFloat(reader.focusBackgroundOpacity)
             canvas.focusFontScale = CGFloat(reader.focusFontScale)
+            canvas.cinematic = reader.cinematic
             let old = runs.first { $0.layout === layout }
             let offset = scroll.contentOffset.y - (old?.origin ?? 0)
             let preserve = old != nil && reported == reader.position.anchor

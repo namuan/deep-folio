@@ -102,8 +102,9 @@ enum ParagraphFocus {
     static let defaultFocusBackgroundOpacity: CGFloat = 0.14
     static let defaultFocusFontScale: CGFloat = 1.05
 
-    static func weights(for group: Group?) -> [Key: CGFloat] {
+    static func weights(for group: Group?, cinematic: Bool = false) -> [Key: CGFloat] {
         guard let group else { return [:] }
+        if cinematic { return [group.center: 1] }
         var result: [Key: CGFloat] = [group.center: 1]
         for key in group.neighbors { result[key] = neighborWeight }
         return result

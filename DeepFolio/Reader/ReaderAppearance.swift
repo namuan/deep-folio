@@ -78,6 +78,7 @@ struct ReaderAppearance: View {
     @State private var presetName = ""
     @Environment(\.verticalSizeClass) private var verticalSize
     @Binding var preferences: ReaderPreferences
+    @Binding var cinematic: Bool
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var systemScheme
     private var theme: ReaderPreferences.Theme {
@@ -109,7 +110,7 @@ struct ReaderAppearance: View {
             PagedText(layout: layout, sheet: 0, ink: theme.textInk(preferences.contrast), highlight: nil,
                       highlightColor: .clear, focusTint: theme.accent, focusPosition: preferences.focusPosition,
                       focusBoldness: preferences.focusBoldness, focusBackgroundOpacity: preferences.focusBackgroundOpacity,
-                      focusFontScale: preferences.focusFontScale)
+                      focusFontScale: preferences.focusFontScale, cinematic: cinematic)
                 .frame(width: width, height: size.height).clipped()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -236,6 +237,13 @@ struct ReaderAppearance: View {
                         .accessibilityLabel("Increase text size").accessibilityIdentifier("larger")
                         .disabled(preferences.typography.points >= 34)
                     }
+                    Toggle(isOn: $cinematic) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Cinematic reading")
+                            Text("Experimental · Dim other paragraphs for this session.")
+                                .font(.caption).foregroundStyle(theme.ink.opacity(0.75))
+                        }
+                    }.accessibilityIdentifier("cinematic")
                     comfort
                     VStack(alignment: .leading) {
                         Text("Line spacing · \(preferences.typography.spacing, specifier: "%.2f")×")

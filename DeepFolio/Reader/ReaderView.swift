@@ -33,6 +33,7 @@ struct ReaderView: View {
     @State private var contextTint: Bool
     @State private var showBounds = false
     @State private var showingAppearance = false
+    @State private var cinematic = false
     @State private var showingContents = false
     @State private var showingFootnotes = false
     @State private var jumping = false
@@ -224,7 +225,8 @@ struct ReaderView: View {
             .accessibilityIdentifier("sourcePeekView")
         }
         .sheet(isPresented: $showingAppearance) {
-            ReaderAppearance(page: layout?.page, block: position.anchor?.block ?? 0, scale: scale, preferences: $preferences)
+            ReaderAppearance(page: layout?.page, block: position.anchor?.block ?? 0, scale: scale,
+                             preferences: $preferences, cinematic: $cinematic)
         }
         .sheet(isPresented: $showingContents) {
             TableOfContentsView(chapters: book.chapters, bookTitle: book.title,
@@ -468,7 +470,7 @@ struct ReaderView: View {
                                     focusPosition: preferences.focusPosition,
                                     focusBoldness: preferences.focusBoldness,
                                     focusBackgroundOpacity: preferences.focusBackgroundOpacity,
-                                    focusFontScale: preferences.focusFontScale,
+                                    focusFontScale: preferences.focusFontScale, cinematic: cinematic,
                                     onRead: { anchor in
                                         position = ReadingPosition(page: anchor.page, anchor: anchor)
                                     },
@@ -489,7 +491,7 @@ struct ReaderView: View {
                                focusPosition: preferences.focusPosition,
                                focusBoldness: preferences.focusBoldness,
                                focusBackgroundOpacity: preferences.focusBackgroundOpacity,
-                               focusFontScale: preferences.focusFontScale)
+                               focusFontScale: preferences.focusFontScale, cinematic: cinematic)
                         .frame(width: key.size.width, height: key.size.height)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
