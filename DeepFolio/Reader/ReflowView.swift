@@ -49,6 +49,8 @@ final class ReadingCanvas: UIView {
     private var currentFocusWeights: [ParagraphFocus.Key: CGFloat] = [:]
     private var targetFocusWeights: [ParagraphFocus.Key: CGFloat] = [:]
     private var animationStartWeights: [ParagraphFocus.Key: CGFloat] = [:]
+    private var inkSource: ParagraphFocus.Key?
+    private var inkProgress: CGFloat = 1
     private var focusAnimationStartedAt: CFTimeInterval = 0
     private var focusDisplayLink: CADisplayLink?
     private var hasInitializedFocus = false
@@ -93,6 +95,8 @@ final class ReadingCanvas: UIView {
             hasInitializedFocus = true
         } else if nextWeights != targetFocusWeights || nextActivation != targetFocusActivation {
             advanceFocusAnimation(at: now)
+            inkSource = cinematic && group != nil && targetFocusWeights.count == 1 ? targetFocusWeights.keys.first : nil
+            inkProgress = inkSource == nil ? 1 : 0
             targetFocusWeights = nextWeights
             targetFocusActivation = nextActivation
             animationStartWeights = currentFocusWeights
@@ -101,6 +105,7 @@ final class ReadingCanvas: UIView {
             if UIAccessibility.isReduceMotionEnabled {
                 currentFocusWeights = nextWeights
                 currentFocusActivation = nextActivation
+                inkProgress = 1
                 stopFocusDisplayLink()
             } else {
                 startFocusDisplayLink()
@@ -110,13 +115,15 @@ final class ReadingCanvas: UIView {
     }
 
     private func advanceFocusAnimation(at time: CFTimeInterval) {
-        let progress = min(max((time - focusAnimationStartedAt) / ParagraphFocus.transitionDuration, 0), 1)
+        let elapsed = max(time - focusAnimationStartedAt, 0)
+        inkProgress = inkSource == nil ? 1 : min(elapsed / 0.65, 1)
+        let progress = min(elapsed / ParagraphFocus.transitionDuration, 1)
         let eased = progress * progress * (3 - 2 * progress)
         currentFocusWeights = ParagraphFocus.interpolatedWeights(from: animationStartWeights,
                                                                   to: targetFocusWeights, progress: eased)
         currentFocusActivation = animationStartFocusActivation
             + (targetFocusActivation - animationStartFocusActivation) * eased
-        if progress >= 1 {
+        if progress >= 1 && inkProgress >= 1 {
             currentFocusWeights = targetFocusWeights
             currentFocusActivation = targetFocusActivation
             animationStartWeights = [:]
@@ -176,7 +183,22 @@ final class ReadingCanvas: UIView {
         return nil
     }
 
+    private func drawInk(in rect: CGRect, from source: ParagraphFocus.Key, to target: ParagraphFocus.Key,
+                         context: CGContext) {
+        let front = ParagraphFocus.inkFront(in: rect, from: source, to: target, progress: inkProgress)
+        let colors = [focusBackgroundOpacity, focusBackgroundOpacity * 1.65, 0].map {
+            focusTint.withAlphaComponent($0).cgColor
+        }
+        guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
+                                        locations: [0, 0.52, 1]) else { return }
+        context.saveGState()
+        UIBezierPath(roundedRect: rect, cornerRadius: 10).addClip()
+        context.drawLinearGradient(gradient, start: front.start, end: front.end, options: .drawsBeforeStartLocation)
+        context.restoreGState()
+    }
+
     private func drawFocusBackgrounds(_ frame: FocusFrame, in context: CGContext) {
+        guard focusBackgroundOpacity > 0 else { return }
         for run in runs {
             var order: [ParagraphFocus.Key] = []
             var rectangles: [ParagraphFocus.Key: CGRect] = [:]
@@ -202,7 +224,12 @@ final class ReadingCanvas: UIView {
             for key in order {
                 let strength = frame.weights[key] ?? 0
                 let opacity = ParagraphFocus.backgroundOpacity(for: strength, maximumOpacity: focusBackgroundOpacity)
-                guard opacity > 0, let rect = rectangles[key] else { continue }
+                guard let rect = rectangles[key] else { continue }
+                if cinematic, key == activeFocusCenter, let source = inkSource, inkProgress < 1 {
+                    drawInk(in: rect, from: source, to: key, context: context)
+                    continue
+                }
+                guard opacity > 0 else { continue }
                 focusTint.withAlphaComponent(opacity).setFill()
                 UIBezierPath(roundedRect: rect, cornerRadius: 10).fill()
             }

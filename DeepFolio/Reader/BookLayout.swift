@@ -128,6 +128,15 @@ enum ParagraphFocus {
         return 1 + focus * (-0.03 + emphasis * (size - 0.97))
     }
 
+    static func inkFront(in rect: CGRect, from previous: Key, to current: Key,
+                         progress: CGFloat) -> (start: CGPoint, end: CGPoint) {
+        let down = (previous.page, previous.block) < (current.page, current.block)
+        let feather = min(32, rect.height * 0.32)
+        let distance = (rect.height + feather) * min(max(progress, 0), 1)
+        let y = down ? rect.minY + distance : rect.maxY - distance
+        return (CGPoint(x: rect.midX, y: y + (down ? -feather : feather)), CGPoint(x: rect.midX, y: y))
+    }
+
     static func scaledLineRect(_ rect: CGRect, baseline: CGFloat, scale: CGFloat) -> CGRect {
         let factor = max(0.01, scale)
         let top = baseline - (baseline - rect.minY) * factor

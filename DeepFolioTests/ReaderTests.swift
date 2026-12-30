@@ -149,6 +149,18 @@ final class ReaderTests: XCTestCase {
         XCTAssertLessThan(ParagraphFocus.backgroundOpacity(for: ParagraphFocus.neighborWeight), 0.10)
     }
 
+    func testInkSpreadReversesAcrossPages() {
+        let a = ParagraphFocus.Key(page: 0, block: 8)
+        let b = ParagraphFocus.Key(page: 1, block: 0)
+        let rect = CGRect(x: 4, y: 50, width: 300, height: 100)
+        let down = ParagraphFocus.inkFront(in: rect, from: a, to: b, progress: 0.25)
+        let up = ParagraphFocus.inkFront(in: rect, from: b, to: a, progress: 0.25)
+        XCTAssertTrue(down.start.y < 75 && down.end.y > 75)
+        XCTAssertTrue(up.start.y > 125 && up.end.y < 125)
+        XCTAssertLessThanOrEqual(ParagraphFocus.inkFront(in: rect, from: a, to: b, progress: 0).end.y, rect.minY)
+        XCTAssertGreaterThanOrEqual(ParagraphFocus.inkFront(in: rect, from: a, to: b, progress: 1).start.y, rect.maxY)
+    }
+
     func testFocusWeightsInterpolateSmoothlyBetweenGroups() {
         let before = ParagraphFocus.Key(page: 0, block: 1)
         let after = ParagraphFocus.Key(page: 0, block: 2)

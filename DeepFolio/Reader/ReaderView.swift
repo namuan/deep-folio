@@ -33,7 +33,7 @@ struct ReaderView: View {
     @State private var contextTint: Bool
     @State private var showBounds = false
     @State private var showingAppearance = false
-    @State private var cinematic = false
+    @State private var cinematic = true
     @State private var showingContents = false
     @State private var showingFootnotes = false
     @State private var jumping = false
