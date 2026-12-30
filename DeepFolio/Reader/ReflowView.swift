@@ -24,6 +24,9 @@ final class ReadingCanvas: UIView {
     fileprivate static let logger = Logger(subsystem: "app.deepfolio.reader", category: "ReadingCanvas")
     fileprivate var runs: [TextRun] = []
     var ink = UIColor.label
+    var paper = UIColor.systemBackground
+    var grainOpacity: CGFloat = 0
+    var increaseContrast = false
     var highlight: Passage?
     var highlightColor = UIColor.systemYellow.withAlphaComponent(0.24)
     var focusTint = UIColor.systemYellow
@@ -242,6 +245,10 @@ final class ReadingCanvas: UIView {
             return
         }
         let frame = focusFrame()
+        let cinematicDimming = cinematic ? ParagraphFocus.cinematicDimming(
+            ink: ink.resolvedColor(with: traitCollection), paper: paper.resolvedColor(with: traitCollection),
+            grainOpacity: grainOpacity, increaseContrast: increaseContrast
+        ) : 0
         var drawnLineCount = 0
         drawFocusBackgrounds(frame, in: context)
         if let highlight, let run = runs.first(where: { $0.layout.page.index == highlight.page }),
@@ -274,8 +281,10 @@ final class ReadingCanvas: UIView {
                                                         focusedSize: focusFontScale))
                 let textInk = ParagraphFocus.emphasizedInk(from: ink, strength: strength, boldness: focusBoldness)
                 if cinematic {
-                    let dimming: CGFloat = UIAccessibility.isDarkerSystemColorsEnabled ? 0.35 : 0.62
-                    context.setAlpha(1 - dimming * max(0, frame.activation - strength))
+                    context.setAlpha(ParagraphFocus.cinematicOpacity(
+                        dimming: cinematicDimming, activation: frame.activation, strength: strength,
+                        isHeading: run.layout.page.blocks[line.block].role == .heading
+                    ))
                 }
                 textInk.setFill()
                 let strokeWidth = ParagraphFocus.strokeWidth(for: strength, boldness: focusBoldness)
@@ -329,6 +338,9 @@ struct PagedText: UIViewRepresentable {
     let layout: BookLayout
     let sheet: Int
     let ink: Color
+    let paper: Color
+    let grainOpacity: Double
+    let increaseContrast: Bool
     let highlight: Passage?
     let highlightColor: Color
     let focusTint: Color
@@ -362,6 +374,9 @@ struct PagedText: UIViewRepresentable {
         view.runs = [TextRun(layout: layout, range: range, origin: -layout.lines[range.lowerBound].top)]
         ReadingCanvas.logger.notice("Paged reflow update page=\(layout.page.index, privacy: .public) sheet=\(sheet, privacy: .public) rangeStart=\(range.lowerBound, privacy: .public) rangeEnd=\(range.upperBound, privacy: .public) layoutLines=\(layout.lines.count, privacy: .public) canvasWidth=\(view.bounds.width, privacy: .public) canvasHeight=\(view.bounds.height, privacy: .public)")
         view.ink = UIColor(ink)
+        view.paper = UIColor(paper)
+        view.grainOpacity = CGFloat(grainOpacity)
+        view.increaseContrast = increaseContrast
         view.highlight = highlight
         view.highlightColor = UIColor(highlightColor)
         view.focusTint = UIColor(focusTint)
@@ -379,6 +394,9 @@ struct ContinuousText: UIViewRepresentable {
     let size: CGSize
     let position: ReadingPosition
     let ink: Color
+    let paper: Color
+    let grainOpacity: Double
+    let increaseContrast: Bool
     let highlight: Passage?
     let highlightColor: Color
     let focusTint: Color
@@ -451,6 +469,9 @@ struct ContinuousText: UIViewRepresentable {
             updateAnchor = reader.onRead
             updateLookup = reader.onLookup
             canvas.ink = UIColor(reader.ink)
+            canvas.paper = UIColor(reader.paper)
+            canvas.grainOpacity = CGFloat(reader.grainOpacity)
+            canvas.increaseContrast = reader.increaseContrast
             canvas.highlight = reader.highlight
             canvas.highlightColor = UIColor(reader.highlightColor)
             canvas.focusTint = UIColor(reader.focusTint)
