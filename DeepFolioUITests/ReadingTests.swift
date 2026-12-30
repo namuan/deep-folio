@@ -230,7 +230,9 @@ final class ReadingTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
         XCTAssertTrue(waitForLabel(app.staticTexts["sheetCounter"], current))
         XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Compare'")).firstMatch.waitForExistence(timeout: 5))
+        let anchoredLine = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'woke,'")).firstMatch
+        XCTAssertTrue(anchoredLine.waitForExistence(timeout: 5))
+        capture("Landscape anchor")
         XCUIDevice.shared.orientation = .portrait
         XCTAssertTrue(ending.waitForExistence(timeout: 4))
         reveal(app)
@@ -283,15 +285,11 @@ final class ReadingTests: XCTestCase {
         app.buttons["appearance"].tap()
         XCTAssertTrue(app.switches["autoAppearance"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.switches["contextTintOption"].exists)
-        XCTAssertTrue(app.switches["returnSweep"].exists)
+        XCTAssertFalse(app.switches["returnSweep"].exists)
         XCTAssertTrue(app.switches["edgeBrightness"].exists)
         XCTAssertTrue(app.staticTexts["readingFocusGuidance"].exists)
-        let sweep = app.switches["returnSweep"]
-        if !sweep.isHittable { app.swipeUp() }
-        sweep.tap()
-        XCTAssertEqual(sweep.value as? String, "1")
         let brightness = app.switches["edgeBrightness"]
-        if !brightness.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !brightness.isHittable { app.swipeUp() }
         brightness.tap()
         XCTAssertEqual(brightness.value as? String, "1")
         capture("Reading settings")
@@ -306,6 +304,57 @@ final class ReadingTests: XCTestCase {
         reveal(app)
         app.buttons["close"].tap()
         XCTAssertTrue(app.buttons["book"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor
+    func testComfortPreviewAndPreset() {
+        let app = XCUIApplication()
+        app.launchEnvironment["TEST_LIBRARY"] = UUID().uuidString
+        app.launch()
+        XCTAssertTrue(app.buttons["sample"].waitForExistence(timeout: 8))
+        app.buttons["sample"].tap()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 5))
+        app.buttons["appearance"].tap()
+        XCTAssertTrue(app.buttons["Sage"].waitForExistence(timeout: 4))
+        capture("Initial preview")
+        app.buttons["Sage"].tap()
+        app.buttons["readerFont"].tap()
+        app.buttons["Palatino"].tap()
+        let texture = app.switches["texture"]
+        texture.tap()
+        XCTAssertEqual(texture.value as? String, "1")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.85)).press(forDuration: 0.1,
+            thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.04, dy: 0.46)),
+            withVelocity: .slow, thenHoldForDuration: 0.25)
+        for label in ["Text contrast", "Letter spacing", "Word spacing", "Paragraph spacing"] {
+            let slider = app.sliders[label]
+            XCTAssertTrue(slider.exists)
+            if !slider.isHittable { app.swipeUp() }
+            slider.adjust(toNormalizedSliderPosition: 0.65)
+        }
+        capture("Spaced preview")
+        app.buttons["presets"].tap()
+        app.buttons["Save current settings…"].tap()
+        let field = app.alerts.textFields.firstMatch
+        field.tap()
+        field.typeText("Garden")
+        app.alerts.buttons["Save"].tap()
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["next"].waitForExistence(timeout: 4))
+        capture("Garden reader")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["appearance"].waitForExistence(timeout: 8))
+        app.buttons["appearance"].tap()
+        XCTAssertTrue(app.buttons["Sage"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Sage"].isSelected)
+        app.buttons["Midnight"].tap()
+        texture.tap()
+        capture("Midnight preview")
+        app.buttons["presets"].tap()
+        app.buttons["Garden"].tap()
+        XCTAssertTrue(app.buttons["Sage"].isSelected)
+        XCTAssertEqual(texture.value as? String, "1")
     }
 
     @MainActor

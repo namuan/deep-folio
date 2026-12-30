@@ -5,6 +5,42 @@ struct Typography: Codable, Equatable {
     var points: CGFloat = 20
     var spacing: CGFloat = 1.45
     var margin: CGFloat = 24
+    var face = Face.georgia
+    var letterSpacing: CGFloat = 0
+    var wordSpacing: CGFloat = 0
+    var paragraphSpacing: CGFloat = 0.55
+
+    enum Face: String, Codable, CaseIterable {
+        case georgia = "Georgia", palatino = "Palatino", newYork = "New York", charter = "Charter"
+        case avenir = "Avenir", baskerville = "Baskerville"
+
+        @MainActor func font(size: CGFloat, bold: Bool) -> UIFont {
+            let system = UIFont.systemFont(ofSize: size, weight: bold ? .bold : .regular)
+            if self == .newYork, let descriptor = system.fontDescriptor.withDesign(.serif) {
+                return UIFont(descriptor: descriptor, size: size)
+            }
+            let name = switch self {
+            case .palatino: bold ? "Palatino-Bold" : "Palatino-Roman"
+            case .charter: bold ? "Charter-Bold" : "Charter-Roman"
+            case .avenir: bold ? "Avenir-Heavy" : "Avenir-Book"
+            default: rawValue + (bold ? "-Bold" : "")
+            }
+            return UIFont(name: name, size: size) ?? system
+        }
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        points = try c.decodeIfPresent(CGFloat.self, forKey: .points) ?? points
+        spacing = try c.decodeIfPresent(CGFloat.self, forKey: .spacing) ?? spacing
+        margin = try c.decodeIfPresent(CGFloat.self, forKey: .margin) ?? margin
+        face = try c.decodeIfPresent(Face.self, forKey: .face) ?? face
+        letterSpacing = try c.decodeIfPresent(CGFloat.self, forKey: .letterSpacing) ?? letterSpacing
+        wordSpacing = try c.decodeIfPresent(CGFloat.self, forKey: .wordSpacing) ?? wordSpacing
+        paragraphSpacing = try c.decodeIfPresent(CGFloat.self, forKey: .paragraphSpacing) ?? paragraphSpacing
+    }
 }
 
 enum ParagraphFocus {
@@ -186,7 +222,42 @@ struct ReadingPosition: Codable, Equatable {
 }
 
 struct ReaderPreferences: Codable, Equatable {
-    enum Theme: String, Codable, CaseIterable { case sepia, light, dark }
+    enum Theme: String, Codable, CaseIterable { case sepia, light, dark, ivory, parchment, sage, mist, charcoal, midnight }
+    var texture = false
+    var contrast = 1.0
+    var presets: [Preset] = []
+
+    struct Preset: Codable, Equatable, Identifiable {
+        let name: String
+        var id: String { name }
+        let typography: Typography
+        let theme: Theme
+        let autoAppearance: Bool
+        let texture: Bool
+        let contrast: Double
+        let position, boldness, opacity, fontScale: Double
+    }
+
+    mutating func savePreset(named input: String) {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        presets.removeAll { $0.name == name }
+        presets.append(Preset(name: name, typography: typography, theme: theme, autoAppearance: autoAppearance,
+                              texture: texture, contrast: contrast, position: focusPosition, boldness: focusBoldness,
+                              opacity: focusBackgroundOpacity, fontScale: focusFontScale))
+    }
+
+    mutating func apply(_ preset: Preset) {
+        typography = preset.typography
+        theme = preset.theme
+        autoAppearance = preset.autoAppearance
+        texture = preset.texture
+        contrast = preset.contrast
+        focusPosition = preset.position
+        focusBoldness = preset.boldness
+        focusBackgroundOpacity = preset.opacity
+        focusFontScale = preset.fontScale
+    }
     static let focusPositionRange = 0.25...0.55
     static let focusBoldnessRange = 0.0...2.0
     static let focusBackgroundOpacityRange = 0.0...0.3
@@ -222,7 +293,7 @@ struct ReaderPreferences: Codable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case typography, theme, scrolling, autoAppearance, contextTint, edgeBrightness
-        case focusPosition, focusBoldness, focusBackgroundOpacity, focusFontScale
+        case focusPosition, focusBoldness, focusBackgroundOpacity, focusFontScale, texture, contrast, presets
     }
 
     init(from decoder: Decoder) throws {
@@ -243,6 +314,9 @@ struct ReaderPreferences: Codable, Equatable {
             focusFontScale: try values.decodeIfPresent(Double.self, forKey: .focusFontScale)
                 ?? Double(ParagraphFocus.defaultFocusFontScale)
         )
+        texture = try values.decodeIfPresent(Bool.self, forKey: .texture) ?? false
+        contrast = try values.decodeIfPresent(Double.self, forKey: .contrast) ?? 1
+        presets = try values.decodeIfPresent([Preset].self, forKey: .presets) ?? []
     }
 
     private static func clamped(_ value: Double, to range: ClosedRange<Double>) -> Double {
@@ -277,14 +351,22 @@ final class BookLayout {
         for (index, block) in page.blocks.enumerated() {
             let heading = block.role == .heading
             let points = typography.points * (heading ? 1.32 : 1)
-            let font = UIFont(name: heading ? "Georgia-Bold" : "Georgia", size: points)
-                ?? UIFont.systemFont(ofSize: points)
+            let font = typography.face.font(size: points, bold: heading)
             let indent: CGFloat = block.role == .listItem ? 12 : 0
-            let string = NSAttributedString(string: content[index].text, attributes: [
+            let string = NSMutableAttributedString(string: content[index].text, attributes: [
                 .font: font, NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String): true
             ])
+            if typography.letterSpacing != 0 {
+                string.addAttribute(.kern, value: typography.letterSpacing, range: NSRange(location: 0, length: string.length))
+            }
+            if typography.wordSpacing != 0 {
+                for (offset, code) in content[index].text.utf16.enumerated() where code == 32 || code == 160 {
+                    string.addAttribute(.kern, value: typography.letterSpacing + typography.wordSpacing,
+                                        range: NSRange(location: offset, length: 1))
+                }
+            }
             let typesetter = CTTypesetterCreateWithAttributedString(string)
-            if !result.isEmpty { top += round(typography.points * (heading ? 0.9 : 0.55)) }
+            if !result.isEmpty { top += round(typography.points * (typography.paragraphSpacing + (heading ? 0.35 : 0))) }
             var offset = 0
             while offset < string.length {
                 let width = max(1, size.width - indent)

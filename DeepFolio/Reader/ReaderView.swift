@@ -203,7 +203,7 @@ struct ReaderView: View {
         .foregroundStyle(theme.ink)
         .tint(theme.ink)
         .background(theme.background.ignoresSafeArea())
-        .preferredColorScheme(preferences.autoAppearance ? nil : (theme == .dark ? ColorScheme.dark : ColorScheme.light))
+        .preferredColorScheme(preferences.autoAppearance ? nil : theme.scheme)
         .sheet(isPresented: $showingSourcePeek, onDismiss: {
             sourcePeekFocused = true
             if chromeVisible { scheduleHide() }
@@ -223,7 +223,9 @@ struct ReaderView: View {
             .presentationDetents([.large])
             .accessibilityIdentifier("sourcePeekView")
         }
-        .sheet(isPresented: $showingAppearance) { ReaderAppearance(preferences: $preferences) }
+        .sheet(isPresented: $showingAppearance) {
+            ReaderAppearance(page: layout?.page, block: position.anchor?.block ?? 0, scale: scale, preferences: $preferences)
+        }
         .sheet(isPresented: $showingContents) {
             TableOfContentsView(chapters: book.chapters, bookTitle: book.title,
                                  pageCount: book.pdf.pageCount, currentPage: index, theme: theme) { page in
@@ -243,7 +245,7 @@ struct ReaderView: View {
             switch position.mode {
             case .pdf: original
             case .text: extracted
-            case .reflow: reflow
+            case .reflow: reflow.background(ReadingPaper(theme: theme, textured: preferences.texture))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -459,7 +461,7 @@ struct ReaderView: View {
                 }
             } else if !layout.sheets.isEmpty {
                 if preferences.scrolling {
-                    ContinuousText(layouts: layouts, size: key.size, position: position, ink: theme.ink,
+                    ContinuousText(layouts: layouts, size: key.size, position: position, ink: theme.textInk(preferences.contrast),
                                     highlight: contextTint ? position.anchor : nil,
                                     highlightColor: theme.accent.opacity(0.20),
                                     focusTint: theme.accent,
@@ -480,7 +482,7 @@ struct ReaderView: View {
                             }
                         )
                 } else {
-                    PagedText(layout: layout, sheet: sheet, ink: theme.ink,
+                    PagedText(layout: layout, sheet: sheet, ink: theme.textInk(preferences.contrast),
                                highlight: contextTint ? position.anchor : nil,
                                highlightColor: theme.accent.opacity(0.20),
                                focusTint: theme.accent,
@@ -803,7 +805,7 @@ private struct TableOfContentsView: View {
         }
         .foregroundStyle(theme.ink)
         .tint(theme.ink)
-        .preferredColorScheme(theme == .dark ? .dark : .light)
+        .preferredColorScheme(theme.scheme)
         .presentationDetents([.medium, .large])
     }
 }
@@ -859,7 +861,7 @@ private struct LookupOverlay: View {
         }
         .foregroundStyle(theme.ink)
         .tint(theme.ink)
-        .preferredColorScheme(theme == .dark ? .dark : .light)
+        .preferredColorScheme(theme.scheme)
     }
 }
 
@@ -914,7 +916,7 @@ private struct FootnotesOverlay: View {
         }
         .foregroundStyle(theme.ink)
         .tint(theme.ink)
-        .preferredColorScheme(theme == .dark ? .dark : .light)
+        .preferredColorScheme(theme.scheme)
     }
 }
 

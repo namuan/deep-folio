@@ -14,6 +14,40 @@ final class ReaderTests: XCTestCase {
         return page
     }
 
+    func testComfortTypographyAndPresets() throws {
+        var p = ReaderPreferences()
+        let size = CGSize(width: 300, height: 500)
+        let base = BookLayout(page: chapter(), size: size, typography: p.typography)
+        p.typography.wordSpacing = 6
+        let spaced = BookLayout(page: chapter(), size: size, typography: p.typography)
+        XCTAssertGreaterThan(spaced.lines.count, base.lines.count)
+        p.typography.letterSpacing = 2
+        p.typography.paragraphSpacing = 1.2
+        let wider = BookLayout(page: chapter(), size: size, typography: p.typography)
+        XCTAssertGreaterThan(wider.lines.count, spaced.lines.count)
+        XCTAssertGreaterThan(wider.lines[1].top, spaced.lines[1].top)
+        XCTAssertEqual(wider.lines.map(\.text).joined(), base.lines.map(\.text).joined())
+        for face in Typography.Face.allCases {
+            XCTAssertNotEqual(face.font(size: 20, bold: false).familyName, UIFont.systemFont(ofSize: 20).familyName, face.rawValue)
+        }
+        p.typography.face = .palatino
+        p.theme = .midnight
+        p.texture = true
+        p.contrast = 0.8
+        p.focusPosition = 0.3
+        p.savePreset(named: "Night")
+        var restored = try JSONDecoder().decode(ReaderPreferences.self, from: JSONEncoder().encode(p))
+        restored.typography = Typography()
+        restored.theme = .light
+        restored.contrast = 1
+        restored.texture = false
+        restored.focusPosition = 0.5
+        restored.apply(try XCTUnwrap(restored.presets.first))
+        XCTAssertEqual(restored, p)
+        restored.savePreset(named: "Night")
+        XCTAssertEqual(restored.presets.count, 1)
+    }
+
     func testParagraphFocusSelectsWholeParagraphNearestViewportCenter() {
         let above = ParagraphFocus.Key(page: 0, block: 0)
         let target = ParagraphFocus.Key(page: 0, block: 1)
