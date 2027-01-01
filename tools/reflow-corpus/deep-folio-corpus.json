@@ -1,0 +1,2922 @@
+{
+  "name": "Deep Folio • independent Reflow corpus",
+  "version": "1.0.0",
+  "verified_on": "2027-01-01",
+  "requirements": [
+    {
+      "url": "https://github.com/namuan/deep-folio/blob/main/PLAN.md",
+      "git_blob_sha1": "caf204024834bf327d92dd98b6850590082197e4",
+      "scope": "0.2, 0.3, 2A, 2.6, 2.7c and acceptance scorecard"
+    },
+    {
+      "url": "https://github.com/namuan/deep-folio/blob/main/docs/Performance.md",
+      "git_blob_sha1": "acb06c853d71b5e816e1d317795266391afcc9e5",
+      "scope": "Remaining validation and recovery checks"
+    }
+  ],
+  "status": "Source curation only. No Deep Folio engine, simulator or physical device results. The generated benchmark, specification and private collections are excluded. Locked, corrupt, rotated and unusually large edge fixtures remain separate.",
+  "verification": "Two complete HTTPS downloads per document matched SHA-256. First response HTTP 200 with PDF signature. Opened each file with PyMuPDF 1.26.6, rendered and visually inspected every labeled page. Hash the raw file, including its metadata. Quarantine a changed download and review rights and page labels before versioning a replacement.",
+  "split_policy": "D01–D20 for development. H01–H10 for evaluation only. Split by whole work, with different documents but some shared publishers and templates. Keep holdout labels and files away from tuning. Freeze build, thresholds and scoring before running H. Report H separately. Retire a holdout used to tune.",
+  "usage": "Local noncommercial validation with unmodified originals. Keep credit, source URL, license and notices. Respect exceptions for separately credited material. Do not extract third-party art for redistribution. NC limits commercial use. SA applies to shared adaptations. Identify changes and follow the linked terms. The manifest contains references and review labels, no PDF binaries.",
+  "coordinates": "PDF file pages, 1-based including covers and blanks. Subtract 1 for PDFKit. The page URL fragment is for human navigation. Use download_url for the full document.",
+  "rubric": {
+    "reflow": "Require legible ordered text. Original-only fails even if the page is visible.",
+    "inline": "Require running text where present and intact inline source regions for the named objects. Keep captions once and attached. A safe original preserves content but misses this target.",
+    "conditional": "Prefer ordered text with intact regions. Accept an explicit page-local original when boundaries or reading order are unsafe. Record separately as fallback, never an inline success.",
+    "original": "Expect the complete original at this page with a recorded fallback reason. No garbled or partial substitute. Inspect the visual cues in place. Retry extraction on the next page independently.",
+    "order": "Ordered landmarks are short visual and body-text checks, not full transcriptions. For text, fold case, ligatures and line-wrap hyphenation. Within regions verify visually, preserving math, punctuation and labels. For original pages the order is a review path only. Preserve all unlabeled content too.",
+    "regions": "One entry per target source object or logical group, not per PDF drawing command. Keep subpanels and labels together. On original pages inspect these in situ. Never count a reference as another figure. Empty means no targeted object.",
+    "furniture": "Exclude only the identified running furniture from flowing text. Retain its source lines and geometry. Always protect real headings, captions, footnotes, notices and marginal definitions. On original pages show the entire page unchanged.",
+    "joins": "Follow the specific check. Otherwise combine soft wraps within each paragraph only. Preserve intentional hyphens and keep separate headings, list entries, notes, captions, columns and code blocks distinct. Never join two sample pages simply because their checks are adjacent."
+  },
+  "future_run": [
+    "Use a temporary local library and offline imports. Verify each hash first. Compare each label beside the same original in paged and continuous reading. Check source locations, adjacent transitions, omissions, duplicates, order, joins, furniture and counts by type. Zero silent loss. Count missed furniture separately. Target fewer than 0.5% false removals on manually scored non-furniture lines. The sparse cues alone do not supply a line census.",
+    "Check preview, pinch, double tap, pan and dismissal for each inline group. Verify high-resolution detail up to 300 DPI and a 3000-pixel longest edge, four previews and 8 MiB per layout. Exercise warning while zoomed, interruption, restart, cache rebuild, highlights and anchored font changes.",
+    "On older supported and current phones log build, OS, model, size, sample count and issues. Run cold parse on all 30 with time, peak physical memory and cache bytes. Report fraction below 2 s separately. Time visible first page, cached open, turn and type change separately using at least 20 samples per timed interaction per device, cold and warm separated. Use Instruments and distinguish visible-page timing from simulator layout. Keep traces and PDFs out of Git."
+  ],
+  "summary": {
+    "all": {
+      "documents": 30,
+      "pages": 5371,
+      "bytes": 217961562,
+      "labeled_pages": 75,
+      "expected_modes": {
+        "conditional": 9,
+        "reflow": 12,
+        "inline": 40,
+        "original": 14
+      },
+      "documents_by_feature": {
+        "aligned-table": 3,
+        "broken-map": 2,
+        "clean-prose": 5,
+        "columns": 8,
+        "complex-layout": 18,
+        "continuation": 2,
+        "diagram": 8,
+        "equation": 9,
+        "figure": 25,
+        "footnote": 7,
+        "isolated-math": 4,
+        "join": 11,
+        "long-book": 9,
+        "noisy-ocr": 2,
+        "panel": 2,
+        "plot": 5,
+        "scan": 3,
+        "table": 12,
+        "title": 8
+      },
+      "licenses": {
+        "CC-BY-NC-SA-3.0": 6,
+        "CC-BY-NC-3.0": 2,
+        "CC-BY-NC-SA-4.0": 3,
+        "CC-BY-4.0": 16,
+        "Public domain": 2,
+        "CC-BY-SA-4.0": 1
+      }
+    },
+    "development": {
+      "documents": 20,
+      "pages": 4311,
+      "bytes": 187107962,
+      "labeled_pages": 47,
+      "expected_modes": {
+        "conditional": 7,
+        "reflow": 6,
+        "inline": 28,
+        "original": 6
+      },
+      "documents_by_feature": {
+        "aligned-table": 2,
+        "broken-map": 1,
+        "clean-prose": 3,
+        "columns": 4,
+        "complex-layout": 11,
+        "continuation": 1,
+        "diagram": 6,
+        "equation": 5,
+        "figure": 17,
+        "footnote": 4,
+        "isolated-math": 2,
+        "join": 7,
+        "long-book": 7,
+        "noisy-ocr": 1,
+        "panel": 1,
+        "plot": 5,
+        "scan": 1,
+        "table": 7,
+        "title": 3
+      },
+      "licenses": {
+        "CC-BY-NC-SA-3.0": 4,
+        "CC-BY-NC-3.0": 1,
+        "CC-BY-NC-SA-4.0": 3,
+        "CC-BY-4.0": 11,
+        "Public domain": 1
+      }
+    },
+    "holdout": {
+      "documents": 10,
+      "pages": 1060,
+      "bytes": 30853600,
+      "labeled_pages": 28,
+      "expected_modes": {
+        "original": 8,
+        "reflow": 6,
+        "inline": 12,
+        "conditional": 2
+      },
+      "documents_by_feature": {
+        "aligned-table": 1,
+        "broken-map": 1,
+        "clean-prose": 2,
+        "columns": 4,
+        "complex-layout": 7,
+        "continuation": 1,
+        "diagram": 2,
+        "equation": 4,
+        "figure": 8,
+        "footnote": 3,
+        "isolated-math": 2,
+        "join": 4,
+        "long-book": 2,
+        "noisy-ocr": 1,
+        "panel": 1,
+        "scan": 2,
+        "table": 5,
+        "title": 5
+      },
+      "licenses": {
+        "Public domain": 1,
+        "CC-BY-NC-SA-3.0": 2,
+        "CC-BY-SA-4.0": 1,
+        "CC-BY-NC-3.0": 1,
+        "CC-BY-4.0": 5
+      }
+    }
+  },
+  "documents": [
+    {
+      "id": "D01",
+      "split": "development",
+      "title": "Creating Literary Analysis",
+      "credit": "2012 archive v1.0 • preserved by Andy Schmitz",
+      "collection": "2012 Book Archive",
+      "source_url": "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf",
+      "download_url": "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf",
+      "resolved_url": "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf",
+      "sha256": "2c40764d0ba921ce7c3c32dabbe95577240ea22e087412f277150349ec4ce7c8",
+      "bytes": 19720965,
+      "pages": 538,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf#page=2"
+        ],
+        "basis": "Archive license statement. Keep its attribution page intact and respect the requested omission of original author and publisher credits."
+      },
+      "features": [
+        "complex-layout",
+        "footnote",
+        "join",
+        "long-book",
+        "panel"
+      ],
+      "checks": [
+        {
+          "page": 22,
+          "expected": "conditional",
+          "features": [
+            "complex-layout",
+            "footnote",
+            "join",
+            "panel"
+          ],
+          "ordered_landmarks": [
+            "What Is the Writing Process?",
+            "Your Process",
+            "Good writing takes"
+          ],
+          "regions": [
+            {
+              "kind": "panel",
+              "target": "Your Process, questions 1 and 2"
+            }
+          ],
+          "check": "Keep the two boxed questions together. Margin definition 4 belongs to the writing-process reference. Join “supersede the” to p23 “necessary steps” around the note.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf#page=22",
+          "furniture": "Chapter running head and printed folio 15."
+        },
+        {
+          "page": 23,
+          "expected": "conditional",
+          "features": [
+            "complex-layout",
+            "footnote",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "necessary steps",
+            "Prewriting",
+            "Researching",
+            "Outlining",
+            "Drafting"
+          ],
+          "regions": [],
+          "check": "Finish p22 first. Keep note 5 outside the Drafting paragraph. Section labels begin separate blocks.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/creating-literary-analysis.pdf#page=23",
+          "furniture": "Chapter running head and printed folio 16 plus section footer."
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "split": "development",
+      "title": "Business Ethics",
+      "credit": "2012 archive v1.0 • preserved by Andy Schmitz",
+      "collection": "2012 Book Archive",
+      "source_url": "https://2012books.lardbucket.org/pdfs/business-ethics.pdf",
+      "download_url": "https://2012books.lardbucket.org/pdfs/business-ethics.pdf",
+      "resolved_url": "https://2012books.lardbucket.org/pdfs/business-ethics.pdf",
+      "sha256": "1bc32e238fc37bfb47dc92af7c9ccb38c9a08e40f4c4f01de46b97256a604038",
+      "bytes": 20482037,
+      "pages": 827,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://2012books.lardbucket.org/pdfs/business-ethics.pdf#page=2"
+        ],
+        "basis": "Archive license statement. Keep its attribution page intact and respect the requested omission of original author and publisher credits."
+      },
+      "features": [
+        "clean-prose",
+        "join",
+        "long-book"
+      ],
+      "checks": [
+        {
+          "page": 16,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "that conclusion",
+            "Start with the values",
+            "Moving to the financial side",
+            "Finally"
+          ],
+          "regions": [],
+          "check": "End “someone else’s” continues directly into “from the previous year” on p17. Do not insert either running line.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/business-ethics.pdf#page=16",
+          "furniture": "Chapter running head and printed folio 10 plus section footer."
+        },
+        {
+          "page": 17,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "from the previous year",
+            "Argument and Counterargument",
+            "facts",
+            "values",
+            "reasoning"
+          ],
+          "regions": [],
+          "check": "Finish the prior sentence. Preserve the heading and the three numbered items as boundaries.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/business-ethics.pdf#page=17",
+          "furniture": "Chapter running head and printed folio 11 plus section footer."
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "split": "development",
+      "title": "Economics Principles",
+      "credit": "2012 archive v2.0 • preserved by Andy Schmitz",
+      "collection": "2012 Book Archive",
+      "source_url": "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf",
+      "download_url": "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf",
+      "resolved_url": "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf",
+      "sha256": "f7d30b151dab294245566f28ffd726e13a14b1ed1c3c506bead0cec5c4fbca89",
+      "bytes": 55423392,
+      "pages": 1499,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf#page=2"
+        ],
+        "basis": "Archive license statement. Keep its attribution page intact and respect the requested omission of original author and publisher credits."
+      },
+      "features": [
+        "complex-layout",
+        "figure",
+        "long-book"
+      ],
+      "checks": [
+        {
+          "page": 60,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "A Production Possibilities Curve",
+            "The table shows",
+            "production possibilities"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.1 skis versus snowboards with table inset"
+            }
+          ],
+          "check": "Keep the little value table and plot together under Figure 2.1. The explanatory sentence precedes the main paragraph. Do not join across the next figure.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf#page=60",
+          "furniture": "Chapter running head and printed folio 52 plus section footer."
+        },
+        {
+          "page": 61,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "The Slope of a Production Possibilities Curve",
+            "The absolute value",
+            "Figure 2.3"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.2 slope plot with circular enlargement"
+            }
+          ],
+          "check": "Retain both scales in one view. The reference to 2.3 is prose and must not create another figure.",
+          "page_url": "https://2012books.lardbucket.org/pdfs/economics-principles-v2.0.pdf#page=61",
+          "furniture": "Chapter running head and printed folio 53 plus section footer."
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "split": "development",
+      "title": "Think Python — How to Think Like a Computer Scientist",
+      "credit": "Allen B. Downey • 2nd ed. v2.4.1",
+      "collection": "Green Tea Press",
+      "source_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf",
+      "download_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf",
+      "resolved_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf",
+      "sha256": "6033000bac3f9268ad75ee041bf8e5d9a3bc8a33bb156399cbd014918cb59f94",
+      "bytes": 907689,
+      "pages": 244,
+      "rights": {
+        "license": "CC-BY-NC-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc/3.0/",
+        "evidence": [
+          "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=4"
+        ],
+        "basis": "Use the notice printed in this hashed PDF version. Preserve the copyright page."
+      },
+      "features": [
+        "clean-prose",
+        "complex-layout",
+        "figure",
+        "join",
+        "long-book",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 1,
+          "expected": "reflow",
+          "features": [
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Think Python",
+            "How to Think Like a Computer Scientist",
+            "2nd Edition",
+            "thinkpython.com"
+          ],
+          "regions": [],
+          "check": "Protect the title, version and edition notice. Keep the next blank leaf separate.",
+          "page_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=1",
+          "furniture": "None. Protect title or chapter opener."
+        },
+        {
+          "page": 23,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "The way of the program",
+            "The goal of this book",
+            "What is a program?",
+            "conditional execution"
+          ],
+          "regions": [],
+          "check": "Keep Chapter 1 and the first section. List continues on p24 with a new entry, not a sentence join.",
+          "page_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=23",
+          "furniture": "None. Protect title or chapter opener."
+        },
+        {
+          "page": 24,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "repetition",
+            "Running Python",
+            "Python interpreter"
+          ],
+          "regions": [],
+          "check": "Keep repetition separate from conditional execution. Do not join terminal prompts into prose.",
+          "page_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=24",
+          "furniture": "Running chapter or section and top folio 2."
+        },
+        {
+          "page": 31,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Variables, expressions and statements",
+            "Assignment statements",
+            "Variable names",
+            "State diagram"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.1 framed state diagram"
+            }
+          ],
+          "check": "Keep the chapter opener and examples separate. Preserve the three assignments in the bottom box with its caption.",
+          "page_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=31",
+          "furniture": "None. Protect title or chapter opener."
+        },
+        {
+          "page": 45,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Stack diagram",
+            "NameError",
+            "Stack diagrams",
+            "Traceback"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "3.1 stack with linked frames"
+            }
+          ],
+          "check": "Keep all stack frames together. Retain the section heading in the body even though it resembles the running head. Preserve traceback indentation.",
+          "page_url": "https://greenteapress.com/thinkpython2/thinkpython2.pdf#page=45",
+          "furniture": "Running chapter or section and top folio 23."
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "split": "development",
+      "title": "Think DSP — Digital Signal Processing in Python",
+      "credit": "Allen B. Downey • v1.1.6",
+      "collection": "Green Tea Press",
+      "source_url": "https://greenteapress.com/thinkdsp/thinkdsp.pdf",
+      "download_url": "https://greenteapress.com/thinkdsp/thinkdsp.pdf",
+      "resolved_url": "https://greenteapress.com/thinkdsp/thinkdsp.pdf",
+      "sha256": "db7e01991f83f66d8e93aefd53bed4af235b7439e536cd937e657df89e37afec",
+      "bytes": 4276930,
+      "pages": 153,
+      "rights": {
+        "license": "CC-BY-NC-SA-4.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidence": [
+          "https://greenteapress.com/thinkdsp/thinkdsp.pdf#page=4"
+        ],
+        "basis": "Use the notice printed in this hashed PDF version. Preserve the copyright page."
+      },
+      "features": [
+        "diagram",
+        "figure",
+        "plot"
+      ],
+      "checks": [
+        {
+          "page": 14,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "plot"
+          ],
+          "ordered_landmarks": [
+            "recording of a bell",
+            "This signal resembles",
+            "The frequency"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1.1 bell waveform"
+            }
+          ],
+          "check": "Keep axis labels in the crop. The later reference to Figure 1.2 introduces no second plot here.",
+          "page_url": "https://greenteapress.com/thinkdsp/thinkdsp.pdf#page=14",
+          "furniture": "Running chapter or section and top folio 2."
+        },
+        {
+          "page": 20,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Relationships among the classes",
+            "Wave objects",
+            "duration"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1.5 Signal to Wave to Spectrum"
+            }
+          ],
+          "check": "Keep both arrows and all three nodes. Resume the code example below the caption. Start a new block at 1.6.",
+          "page_url": "https://greenteapress.com/thinkdsp/thinkdsp.pdf#page=20",
+          "furniture": "Running chapter or section and top folio 8."
+        }
+      ]
+    },
+    {
+      "id": "D06",
+      "split": "development",
+      "title": "Think Stats — Exploratory Data Analysis in Python",
+      "credit": "Allen B. Downey • v2.2.1",
+      "collection": "Green Tea Press",
+      "source_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf",
+      "download_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf",
+      "resolved_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf",
+      "sha256": "5dbea9094f3606472087e16dc920ae6b87d680f5cff3f3142e6a58a78d9cf567",
+      "bytes": 2088824,
+      "pages": 264,
+      "rights": {
+        "license": "CC-BY-NC-SA-4.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidence": [
+          "https://greenteapress.com/thinkstats2/thinkstats2.pdf#page=4"
+        ],
+        "basis": "Use the notice printed in this hashed PDF version. Preserve the copyright page."
+      },
+      "features": [
+        "figure",
+        "join",
+        "long-book",
+        "plot"
+      ],
+      "checks": [
+        {
+          "page": 39,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "pound part",
+            "Plotting histograms",
+            "NSFG variables"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.1 birth weight in pounds"
+            }
+          ],
+          "check": "Keep the real 2.3 heading. Heal vari- plus ables. Join “start is by” to p40 “looking at histograms” without mixing in the floating plot.",
+          "page_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf#page=39",
+          "furniture": "Running chapter or section and top folio 19."
+        },
+        {
+          "page": 40,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "ounce part",
+            "looking at histograms",
+            "The most common value"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.2 birth weight in ounces"
+            }
+          ],
+          "check": "Complete the p39 sentence. Keep the ounces plot distinct from the pounds plot mentioned below it.",
+          "page_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf#page=40",
+          "furniture": "Running chapter or section and top folio 20."
+        },
+        {
+          "page": 54,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "plot"
+          ],
+          "ordered_landmarks": [
+            "PMF of pregnancy lengths",
+            "thinkplot.PrePlot",
+            "thinkplot.Hist"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "3.1 paired bar and step plots"
+            }
+          ],
+          "check": "Preserve both legends and panels under one caption. Keep subsequent code line breaks.",
+          "page_url": "https://greenteapress.com/thinkstats2/thinkstats2.pdf#page=54",
+          "furniture": "Running chapter or section and top folio 34."
+        }
+      ]
+    },
+    {
+      "id": "D07",
+      "split": "development",
+      "title": "Think Complexity",
+      "credit": "Allen B. Downey • v2.6.4",
+      "collection": "Green Tea Press",
+      "source_url": "https://greenteapress.com/complexity2/thinkcomplexity2.pdf",
+      "download_url": "https://greenteapress.com/complexity2/thinkcomplexity2.pdf",
+      "resolved_url": "https://greenteapress.com/complexity2/thinkcomplexity2.pdf",
+      "sha256": "9b361b3856bc47de6fab313dedcbe3e2a74ac3738ed953a42fc5d8df6a65be99",
+      "bytes": 6363424,
+      "pages": 236,
+      "rights": {
+        "license": "CC-BY-NC-SA-4.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidence": [
+          "https://greenteapress.com/complexity2/thinkcomplexity2.pdf#page=4"
+        ],
+        "basis": "Use the notice printed in this hashed PDF version. Preserve the copyright page."
+      },
+      "features": [
+        "diagram",
+        "figure",
+        "join",
+        "long-book"
+      ],
+      "checks": [
+        {
+          "page": 29,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "directed graph",
+            "For example",
+            "shortest path"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.1 Alice, Bob and Chuck with directed edges"
+            }
+          ],
+          "check": "Keep node names inside the diagram. Join “all other” to “nodes in a graph” on p30 around the floating diagram.",
+          "page_url": "https://greenteapress.com/complexity2/thinkcomplexity2.pdf#page=29",
+          "furniture": "Running chapter or section and top folio 12."
+        },
+        {
+          "page": 30,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "undirected graph",
+            "nodes in a graph",
+            "NetworkX"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2.2 four cities with weighted edges"
+            }
+          ],
+          "check": "Finish p29. Preserve the numeric edge weights and start section 2.2 once below the discussion.",
+          "page_url": "https://greenteapress.com/complexity2/thinkcomplexity2.pdf#page=30",
+          "furniture": "Running chapter or section and top folio 13."
+        }
+      ]
+    },
+    {
+      "id": "D08",
+      "split": "development",
+      "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+      "credit": "Colin Raffel, Noam Shazeer, Adam Roberts, Katherine Lee, Sharan Narang, Michael Matena, Yanqi Zhou, Wei Li and Peter J. Liu",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v21/20-074.html",
+      "download_url": "https://www.jmlr.org/papers/volume21/20-074/20-074.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume21/20-074/20-074.pdf",
+      "sha256": "66cf9f77e46691853703eb6982dea337a53361d509fb99be719b5410c5467e41",
+      "bytes": 873534,
+      "pages": 67,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume21/20-074/20-074.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "aligned-table",
+        "diagram",
+        "figure",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "text-to-text framework",
+            "summarization, and sentiment",
+            "We emphasize"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 vector fan-in and fan-out"
+            }
+          ],
+          "check": "Keep all input and output boxes with T5. Do not read examples as prose or attach the caption to the continuing sentence.",
+          "page_url": "https://www.jmlr.org/papers/volume21/20-074/20-074.pdf#page=3",
+          "furniture": "Short title running head and bottom folio 3."
+        },
+        {
+          "page": 14,
+          "expected": "inline",
+          "features": [
+            "aligned-table",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Baseline average",
+            "No pre-training",
+            "Average and standard deviation",
+            "When reporting results"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 baseline scores with sparse horizontal rules"
+            }
+          ],
+          "check": "Keep seven score columns. GLUE baseline 83.28 and no pre-training 66.22 must stay in their rows. Separate the caption from body text.",
+          "page_url": "https://www.jmlr.org/papers/volume21/20-074/20-074.pdf#page=14",
+          "furniture": "Author running head and bottom folio 14."
+        }
+      ]
+    },
+    {
+      "id": "D09",
+      "split": "development",
+      "title": "AutoKeras: An AutoML Library for Deep Learning",
+      "credit": "Haifeng Jin, François Chollet, Qingquan Song and Xia Hu",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/20-1355.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/20-1355/20-1355.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/20-1355/20-1355.pdf",
+      "sha256": "85117f60b05e4eb9172b226e87bd1f9f72212ce7c4827f3ea2feecd77411ce40",
+      "bytes": 396030,
+      "pages": 6,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/20-1355/20-1355.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "clean-prose",
+        "diagram",
+        "figure",
+        "join"
+      ],
+      "checks": [
+        {
+          "page": 2,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "Three Levels of APIs",
+            "KerasTuner",
+            "API Design",
+            "on line 15"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 three API diagrams and corresponding code"
+            }
+          ],
+          "check": "Pair each architecture with its code. Join the final “the” to p3 “version of the ResNet” across the folio.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1355/20-1355.pdf#page=2",
+          "furniture": "Author running head and bottom folio 2."
+        },
+        {
+          "page": 3,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "version of the ResNet",
+            "System Architecture",
+            "Search Algorithm"
+          ],
+          "regions": [],
+          "check": "Complete the p2 sentence before section 3. Keep section 4 separate.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1355/20-1355.pdf#page=3",
+          "furniture": "Short title running head and bottom folio 3."
+        }
+      ]
+    },
+    {
+      "id": "D10",
+      "split": "development",
+      "title": "Bayesian Spiked Laplacian Graphs",
+      "credit": "Leo L Duan, George Michailidis and Mingzhou Ding",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/20-1206.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf",
+      "sha256": "2bca148656191a96b03f5822aaa69b7faf208f96c7550a046b2e32da65ac3e34",
+      "bytes": 2560474,
+      "pages": 35,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "equation",
+        "figure",
+        "isolated-math",
+        "plot"
+      ],
+      "checks": [
+        {
+          "page": 4,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "The Spiked Graph Laplacian Model",
+            "For notational convenience",
+            "Remark 2"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "(1) normalized graph Laplacian"
+            },
+            {
+              "kind": "equation",
+              "target": "factorized density above Remark 2"
+            }
+          ],
+          "check": "Keep the normalized Laplacian and its number together. Keep Remark 2 separate from the definition.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf#page=4",
+          "furniture": "Author running head and bottom folio 4."
+        },
+        {
+          "page": 5,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "signal-plus-noise",
+            "Collecting",
+            "Remark 3",
+            "Heterogeneous"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "(2) signal and noise model"
+            },
+            {
+              "kind": "equation",
+              "target": "(3) collected terms"
+            }
+          ],
+          "check": "Preserve both sums, transposes and right-hand numbers. Separate the remark from the 2.1 heading.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf#page=5",
+          "furniture": "Short title running head and bottom folio 5."
+        },
+        {
+          "page": 16,
+          "expected": "inline",
+          "features": [
+            "figure",
+            "plot"
+          ],
+          "ordered_landmarks": [
+            "Low-noise graph",
+            "High-noise graph",
+            "Three simulated graphs"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2 three heatmaps over three spectral plots"
+            }
+          ],
+          "check": "Keep all six panels under one caption. Preserve the noise ordering, spectral gaps and colour key. Resume prose below.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1206/20-1206.pdf#page=16",
+          "furniture": "Author running head and bottom folio 16."
+        }
+      ]
+    },
+    {
+      "id": "D11",
+      "split": "development",
+      "title": "The Brier Score under Administrative Censoring: Problems and a Solution",
+      "credit": "Håvard Kvamme and Ørnulf Borgan",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/19-1030.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf",
+      "sha256": "ac84fc61f86f5a705cce8ba007c1e0fa17664ef712488541424c76af5c3ad138",
+      "bytes": 432839,
+      "pages": 26,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "diagram",
+        "equation",
+        "figure",
+        "isolated-math"
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Calendar time",
+            "Study time",
+            "censored observations",
+            "In panel A"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 four censoring timelines"
+            }
+          ],
+          "check": "Keep all A–D panels, circles and arrows with the caption. Resume the paragraph after the figure.",
+          "page_url": "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf#page=3",
+          "furniture": "Short title running head and bottom folio 3."
+        },
+        {
+          "page": 6,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "A reasonable metric",
+            "The expectation",
+            "The IPCW Brier Score"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "(1) MSE"
+            },
+            {
+              "kind": "equation",
+              "target": "(2) score in two lines"
+            },
+            {
+              "kind": "equation",
+              "target": "(3) expanded expectation"
+            }
+          ],
+          "check": "Preserve numbered displays in sequence. Keep the multi-line derivation grouped with (3), then start 3.2.",
+          "page_url": "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf#page=6",
+          "furniture": "Author running head and bottom folio 6."
+        },
+        {
+          "page": 8,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "One may envisage",
+            "This is proportional",
+            "If we denote"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "(6) weighted score"
+            },
+            {
+              "kind": "equation",
+              "target": "multi-line expectation at bottom"
+            }
+          ],
+          "check": "Keep (6) on the first display and the lower derivation intact. Do not flatten sums into the next paragraph.",
+          "page_url": "https://www.jmlr.org/papers/volume24/19-1030/19-1030.pdf#page=8",
+          "furniture": "Author running head and bottom folio 8."
+        }
+      ]
+    },
+    {
+      "id": "D12",
+      "split": "development",
+      "title": "Approximation Bounds for Hierarchical Clustering: Average Linkage, Bisecting K-means, and Local Search",
+      "credit": "Benjamin Moseley and Joshua R. Wang",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/18-080.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/18-080/18-080.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/18-080/18-080.pdf",
+      "sha256": "ff47ac2c5a56c45778727ac25aed42356c45c7209ac00648af86cfabbb0ac357",
+      "bytes": 607795,
+      "pages": 36,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/18-080/18-080.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "complex-layout",
+        "diagram",
+        "equation",
+        "figure",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 13,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "equation",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Algorithm",
+            "The base counterexample",
+            "Proof",
+            "Negative Results",
+            "Base Counterexample Graphs"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 objective bounds"
+            },
+            {
+              "kind": "equation",
+              "target": "expected reward in proof"
+            }
+          ],
+          "check": "Preserve all four algorithm rows. Separate the proof display, numbered list and Definition 5.",
+          "page_url": "https://www.jmlr.org/papers/volume24/18-080/18-080.pdf#page=13",
+          "furniture": "Short title running head and bottom folio 13."
+        },
+        {
+          "page": 14,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "line graph",
+            "flail graph",
+            "Definition 6",
+            "Definition 9",
+            "double star graph"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 five-node line"
+            },
+            {
+              "kind": "figure",
+              "target": "2 flail"
+            },
+            {
+              "kind": "figure",
+              "target": "3 double star"
+            }
+          ],
+          "check": "Retain three independent captions. Definitions 6–9 intervene before the last diagram. References to 4 and 5 are text.",
+          "page_url": "https://www.jmlr.org/papers/volume24/18-080/18-080.pdf#page=14",
+          "furniture": "Author running head and bottom folio 14."
+        }
+      ]
+    },
+    {
+      "id": "D13",
+      "split": "development",
+      "title": "Neural Machine Translation of Rare Words with Subword Units",
+      "credit": "Rico Sennrich, Barry Haddow and Alexandra Birch",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/P16-1162/",
+      "download_url": "https://aclanthology.org/P16-1162.pdf",
+      "resolved_url": "https://aclanthology.org/P16-1162.pdf",
+      "sha256": "ebf5b38456ca47ca5e8dc194e9df50ba6dda5fa5a841c8b6de18741774ecd9ce",
+      "bytes": 332371,
+      "pages": 11,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2016. Publisher FAQ for ACL materials from 2016 onward."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "figure",
+        "footnote",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 6,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "footnote",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 2",
+            "Table 1",
+            "Translation experiments",
+            "BPE symbols"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 English to German scores"
+            },
+            {
+              "kind": "table",
+              "target": "1 training statistics"
+            }
+          ],
+          "check": "Spanning results precede the small left table despite their numbering. Finish left before right. Keep footnote 12 text separate from the paragraph.",
+          "page_url": "https://aclanthology.org/P16-1162.pdf#page=6",
+          "furniture": "Bottom folio 1720."
+        },
+        {
+          "page": 8,
+          "expected": "original",
+          "features": [
+            "columns",
+            "complex-layout",
+            "figure",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 3",
+            "Figure 2",
+            "Figure 3",
+            "Manual Analysis"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "3 English to Russian results"
+            },
+            {
+              "kind": "figure",
+              "target": "2 German frequency plot"
+            },
+            {
+              "kind": "figure",
+              "target": "3 Russian frequency plot"
+            }
+          ],
+          "check": "Wide table, stacked plots and multilingual examples compete for order. Keep the original so Cyrillic examples and both legends remain legible.",
+          "page_url": "https://aclanthology.org/P16-1162.pdf#page=8",
+          "furniture": "Bottom folio 1722."
+        }
+      ]
+    },
+    {
+      "id": "D14",
+      "split": "development",
+      "title": "Transformer-XL: Attentive Language Models beyond a Fixed-Length Context",
+      "credit": "Zihang Dai, Zhilin Yang, Yiming Yang, Jaime Carbonell, Quoc Le and Ruslan Salakhutdinov",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/P19-1285/",
+      "download_url": "https://aclanthology.org/P19-1285.pdf",
+      "resolved_url": "https://aclanthology.org/P19-1285.pdf",
+      "sha256": "2438bdcddc0db3328a78d108df6438c180f97ef6a12c555eb10a5d6e0e4d734b",
+      "bytes": 885382,
+      "pages": 11,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2019. Publisher FAQ for ACL materials from 2016 onward."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "equation",
+        "figure",
+        "join"
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "equation",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "vanilla model",
+            "During evaluation",
+            "Segment-Level Recurrence"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 train and evaluation panels"
+            },
+            {
+              "kind": "equation",
+              "target": "recurrence in the right column"
+            }
+          ],
+          "check": "Keep the training and evaluation halves together. Finish left before right. The last word “downwards” continues with “per-segment” on p4 outside the next caption.",
+          "page_url": "https://aclanthology.org/P19-1285.pdf#page=3",
+          "furniture": "Bottom folio 2980."
+        },
+        {
+          "page": 4,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "equation",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "Transformer-XL model",
+            "per-segment",
+            "Relative Positional Encodings"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2 shaded extended context"
+            },
+            {
+              "kind": "equation",
+              "target": "right-column position expressions"
+            }
+          ],
+          "check": "Complete the p3 sentence in the left column. The 3.3 heading near its foot precedes the right-column discussion. Keep indices in source form.",
+          "page_url": "https://aclanthology.org/P19-1285.pdf#page=4",
+          "furniture": "Bottom folio 2981."
+        }
+      ]
+    },
+    {
+      "id": "D15",
+      "split": "development",
+      "title": "Investigating label suggestions for opinion mining in German Covid-19 social media",
+      "credit": "Tilman Beck, Ji-Ung Lee, Christina Viehmann, Marcus Maurer, Oliver Quiring and Iryna Gurevych",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/2021.acl-long.1/",
+      "download_url": "https://aclanthology.org/2021.acl-long.1.pdf",
+      "resolved_url": "https://aclanthology.org/2021.acl-long.1.pdf",
+      "sha256": "27cc690f382f46f70601a7453f705503ffa8664737d24bbfb99be7e84c4681bf",
+      "bytes": 528252,
+      "pages": 13,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2021. Publisher FAQ for ACL materials from 2016 onward."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "figure",
+        "footnote",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 4,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "figure",
+            "footnote"
+          ],
+          "ordered_landmarks": [
+            "Design of the annotation",
+            "Expert Annotations",
+            "Student Annotations",
+            "Static label suggestions"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2 timeline including red control boxes"
+            }
+          ],
+          "check": "Figure spans both columns. Read left then right. Treat superscript 4 as a separate footnote marker on Figure 2 and retain the control-instances note.",
+          "page_url": "https://aclanthology.org/2021.acl-long.1.pdf#page=4",
+          "furniture": "Bottom folio 4."
+        },
+        {
+          "page": 5,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "footnote",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Interactive label suggestions",
+            "Label Suggestion Model",
+            "Table 1",
+            "Model comparison",
+            "Study Evaluation",
+            "Annotation Quality"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 model performance"
+            }
+          ],
+          "check": "Keep the left table between setup and comparison. Preserve notes 5–7 separately and finish the right column before the switch to p6.",
+          "page_url": "https://aclanthology.org/2021.acl-long.1.pdf#page=5",
+          "furniture": "Bottom folio 5."
+        },
+        {
+          "page": 6,
+          "expected": "original",
+          "features": [
+            "columns",
+            "complex-layout",
+            "figure",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 2",
+            "Table 3",
+            "Suggestion Bias",
+            "Figure 3",
+            "Acceptance rate"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 dataset"
+            },
+            {
+              "kind": "table",
+              "target": "3 agreement"
+            },
+            {
+              "kind": "figure",
+              "target": "3 rejection heatmap"
+            }
+          ],
+          "check": "Keep the full-width dataset table, narrow accuracy table and adjacent heatmap in place. Do not alternate between their rows or split off the colour bar.",
+          "page_url": "https://aclanthology.org/2021.acl-long.1.pdf#page=6",
+          "furniture": "Bottom folio 6."
+        }
+      ]
+    },
+    {
+      "id": "D16",
+      "split": "development",
+      "title": "Improved Statistical Alignment Models",
+      "credit": "Franz Josef Och and Hermann Ney",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/P00-1056/",
+      "download_url": "https://aclanthology.org/P00-1056.pdf",
+      "resolved_url": "https://aclanthology.org/P00-1056.pdf",
+      "sha256": "bfd8d57605708b864717e9c928d7b4e1b9b4fa2d8f51f11b2ca4f4302d94c13a",
+      "bytes": 203699,
+      "pages": 8,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2000. Publisher FAQ for ACL materials before 2016."
+      },
+      "features": [
+        "broken-map",
+        "columns",
+        "equation",
+        "figure",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 1,
+          "expected": "original",
+          "features": [
+            "broken-map",
+            "columns",
+            "equation",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Improved Statistical Alignment Models",
+            "Abstract",
+            "Introduction",
+            "Models"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "argmax at top right"
+            }
+          ],
+          "check": "Custom Type 3 glyphs yield controls. Show the title and both columns from the source. Do not emit replacement text or join across the gutter.",
+          "page_url": "https://aclanthology.org/P00-1056.pdf#page=1",
+          "source_observation": "Custom Type 3 fonts without ToUnicode. PyMuPDF returned 643 non-whitespace C0 controls in 4956 characters.",
+          "furniture": "No removal. Preserve full original."
+        },
+        {
+          "page": 3,
+          "expected": "original",
+          "features": [
+            "broken-map",
+            "columns",
+            "equation",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Smoothing",
+            "Average fertility",
+            "Is deficiency a problem?"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 fertility histogram"
+            },
+            {
+              "kind": "equation",
+              "target": "smoothing expressions in left column"
+            }
+          ],
+          "check": "Retain both columns, formulae and histogram on the source. Reject token fragments despite the large extracted character count.",
+          "page_url": "https://aclanthology.org/P00-1056.pdf#page=3",
+          "source_observation": "Custom Type 3 fonts without ToUnicode. PyMuPDF returned 528 non-whitespace C0 controls in 5167 characters.",
+          "furniture": "No removal. Preserve full original."
+        }
+      ]
+    },
+    {
+      "id": "D17",
+      "split": "development",
+      "title": "Exploration of workforce changes in integrated chronic care: Findings from an interactive and emergent research design",
+      "credit": "Loraine Busetto, Katrien Luijkx, Stefano Calciolari, Laura Guadalupe González Ortiz and Hubertus Johannes Maria Vrijhoef",
+      "collection": "PLOS ONE",
+      "source_url": "https://doi.org/10.1371/journal.pone.0187468",
+      "download_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0187468&type=printable",
+      "resolved_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0187468&type=printable",
+      "sha256": "d455d97ef2442bc3182c5c7d2c4dadc741fc1697b7a216d23373adebbed74f5e",
+      "bytes": 1231312,
+      "pages": 21,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0187468&type=printable#page=1",
+          "https://journals.plos.org/plosone/s/licenses-and-copyright"
+        ],
+        "basis": "Article copyright block grants CC BY. Publisher policy identifies version 4.0. Cite the authors and DOI."
+      },
+      "features": [
+        "complex-layout",
+        "continuation",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 8,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "continuation",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Study characteristics",
+            "Objective",
+            "[38]",
+            "[53]"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 first part, references 38–53"
+            }
+          ],
+          "check": "Keep the six-column grid and continuation cue. Continue Table 2 with [54] on p9, without joining cell text across the break.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0187468&type=printable#page=8",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 8 / 21 in footer. Preserve object-specific links."
+        },
+        {
+          "page": 9,
+          "expected": "inline",
+          "features": [
+            "continuation",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 2",
+            "[54]",
+            "[58]",
+            "Nurse involvement",
+            "Team meetings"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 continued, references 54–58"
+            }
+          ],
+          "check": "The continued table comes before the bullets despite raw text order. Preserve its column headers and keep every list item distinct.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0187468&type=printable#page=9",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 9 / 21 in footer. Preserve object-specific links."
+        }
+      ]
+    },
+    {
+      "id": "D18",
+      "split": "development",
+      "title": "Disparities by race and insurance-status in declines in pediatric ED utilization during the COVID19 pandemic",
+      "credit": "Bisakha Pia Sen, Anne Brisendine, Nianlan Yang and Pallavi Ghosh",
+      "collection": "PLOS ONE",
+      "source_url": "https://doi.org/10.1371/journal.pone.0262490",
+      "download_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0262490&type=printable",
+      "resolved_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0262490&type=printable",
+      "sha256": "60a4728a63d74fdc7c790becb976868631596ed044c4820bbd0bbda64d355524",
+      "bytes": 833166,
+      "pages": 9,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0262490&type=printable#page=1",
+          "https://journals.plos.org/plosone/s/licenses-and-copyright"
+        ],
+        "basis": "Article copyright block grants CC BY. Publisher policy identifies version 4.0. Cite the authors and DOI."
+      },
+      "features": [
+        "complex-layout",
+        "figure",
+        "footnote",
+        "plot",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 4,
+          "expected": "inline",
+          "features": [
+            "footnote",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 1",
+            "Insurance Status",
+            "November and December",
+            "T-test results"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 total and high-severity visits"
+            }
+          ],
+          "check": "Keep note a and the table link with the table, before the prose. Preserve paired count and percentage columns.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0262490&type=printable#page=4",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 4 / 9 in footer. Preserve object-specific links."
+        },
+        {
+          "page": 5,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "figure",
+            "plot",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Date-specific percentage",
+            "Table 2",
+            "Note"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 two stacked time series"
+            },
+            {
+              "kind": "table",
+              "target": "2 grouped differences"
+            }
+          ],
+          "check": "Keep both plots, legends and the shared caption above the table. Its two header bands and bottom note belong to the grid.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0262490&type=printable#page=5",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 5 / 9 in footer. Preserve object-specific links."
+        }
+      ]
+    },
+    {
+      "id": "D19",
+      "split": "development",
+      "title": "A prospective study on an innovative online forum for peer reviewing of surgical science",
+      "credit": "Martin Almquist, Regula S. von Allmen, Dan Carradice, Steven J. Oosterling, Kirsty McFarlane and Bas Wijnhoven",
+      "collection": "PLOS ONE",
+      "source_url": "https://doi.org/10.1371/journal.pone.0179031",
+      "download_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0179031&type=printable",
+      "resolved_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0179031&type=printable",
+      "sha256": "ebd767f12b3656e110d83111c0b33100428a2bfda8d411854a123223b955e7b3",
+      "bytes": 1832425,
+      "pages": 13,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0179031&type=printable#page=1",
+          "https://journals.plos.org/plosone/s/licenses-and-copyright"
+        ],
+        "basis": "Article copyright block grants CC BY. Publisher policy identifies version 4.0. Cite the authors and DOI."
+      },
+      "features": [
+        "aligned-table",
+        "complex-layout",
+        "figure",
+        "plot",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 7,
+          "expected": "inline",
+          "features": [
+            "aligned-table",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 2",
+            "Prospective study",
+            "Review quality",
+            "Post-trial questionnaire"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 survey concerns"
+            }
+          ],
+          "check": "Place the table before the headings even if it extracts last. Preserve category labels and the starred note as part of the table.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0179031&type=printable#page=7",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 7 / 13 in footer. Preserve object-specific links."
+        },
+        {
+          "page": 9,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "figure",
+            "plot",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Number of open reviews",
+            "participation rate",
+            "Summary of open and regular"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "3 review counts"
+            },
+            {
+              "kind": "table",
+              "target": "3 score comparison"
+            }
+          ],
+          "check": "Separate the upper line chart, narrower body paragraph and lower table. Retain the two peer-review groups and their subheaders.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0179031&type=printable#page=9",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 9 / 13 in footer. Preserve object-specific links."
+        }
+      ]
+    },
+    {
+      "id": "D20",
+      "split": "development",
+      "title": "Mother Goose in Prose",
+      "credit": "L. Frank Baum, illustrations by Maxfield Parrish, 1905",
+      "collection": "Library of Congress, Rare Book and Special Collections Division",
+      "source_url": "https://www.loc.gov/item/05027131/",
+      "download_url": "https://tile.loc.gov/storage-services/public/gdcmassbookdig/mothergooseinpro00baum_2/mothergooseinpro00baum_2.pdf",
+      "resolved_url": "https://tile.loc.gov/storage-services/public/gdcmassbookdig/mothergooseinpro00baum_2/mothergooseinpro00baum_2.pdf",
+      "sha256": "fd58269350947be0af5c3bc4a3c7ded0f50cf72804134be355454eb89253db7d",
+      "bytes": 67127422,
+      "pages": 294,
+      "rights": {
+        "license": "Public domain",
+        "terms": "https://www.loc.gov/collections/childrens-book-selections/about-this-collection/rights-and-access/",
+        "evidence": [
+          "https://www.loc.gov/collections/childrens-book-selections/about-this-collection/rights-and-access/"
+        ],
+        "basis": "Item listed in Children’s Book Selections. The collection states public domain and free reuse. Credit the Library of Congress, Rare Book and Special Collections Division."
+      },
+      "features": [
+        "complex-layout",
+        "figure",
+        "long-book",
+        "noisy-ocr",
+        "scan",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 21,
+          "expected": "original",
+          "features": [
+            "figure",
+            "scan",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Sing a Song o’ Sixpence"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "illustrated title held by two jesters"
+            }
+          ],
+          "check": "No text layer here. Show the complete title placard with both figures. Do not skip ahead to p23 or merge across the blank verso.",
+          "page_url": "https://tile.loc.gov/storage-services/public/gdcmassbookdig/mothergooseinpro00baum_2/mothergooseinpro00baum_2.pdf#page=21",
+          "source_observation": "Scanned image with zero extracted text.",
+          "furniture": "No removal. Preserve full original."
+        },
+        {
+          "page": 23,
+          "expected": "original",
+          "features": [
+            "complex-layout",
+            "noisy-ocr",
+            "scan"
+          ],
+          "ordered_landmarks": [
+            "Sing a Song o’ Sixpence",
+            "Four-and-twenty",
+            "Gilligren"
+          ],
+          "regions": [],
+          "check": "Keep verse, drop capital and body visible. OCR fuses words and repeats a side heading. Suppress the unreliable stream and preserve the page.",
+          "page_url": "https://tile.loc.gov/storage-services/public/gdcmassbookdig/mothergooseinpro00baum_2/mothergooseinpro00baum_2.pdf#page=23",
+          "source_observation": "Full-page raster with inaccurate OCR text.",
+          "furniture": "Side title and [19] remain visible in original."
+        }
+      ]
+    },
+    {
+      "id": "H01",
+      "split": "holdout",
+      "title": "The Book of the Cat: With Facsimiles of Drawings in Colour",
+      "credit": "Mabel Humphrey, drawings by Elisabeth F. Bonsall, 1903",
+      "collection": "Library of Congress, Rare Book and Special Collections Division",
+      "source_url": "https://www.loc.gov/resource/rbc.2003juv0001/?sp=1",
+      "download_url": "https://tile.loc.gov/storage-services/service/rbc/rbc0001/2003/2003juv0001/2003juv0001.pdf",
+      "resolved_url": "https://tile.loc.gov/storage-services/service/rbc/rbc0001/2003/2003juv0001/2003juv0001.pdf",
+      "sha256": "dc060491ed087030793e8e9325894ea11818eb87db075d9d7b922bbe99df95b9",
+      "bytes": 16253350,
+      "pages": 61,
+      "rights": {
+        "license": "Public domain",
+        "terms": "https://www.loc.gov/collections/childrens-book-selections/about-this-collection/rights-and-access/",
+        "evidence": [
+          "https://www.loc.gov/collections/childrens-book-selections/about-this-collection/rights-and-access/"
+        ],
+        "basis": "Item listed in Children’s Book Selections. The collection states public domain and free reuse. Credit the Library of Congress, Rare Book and Special Collections Division."
+      },
+      "features": [
+        "figure",
+        "scan",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 9,
+          "expected": "original",
+          "features": [
+            "scan",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "The Book of the Cat",
+            "Elisabeth F. Bonsall",
+            "Mabel Humphrey"
+          ],
+          "regions": [],
+          "check": "Show the orange and black title and full imprint. Do not skip the title because extraction is empty.",
+          "page_url": "https://tile.loc.gov/storage-services/service/rbc/rbc0001/2003/2003juv0001/2003juv0001.pdf#page=9",
+          "source_observation": "Scanned image with zero extracted text.",
+          "furniture": "No removal. Preserve full original."
+        },
+        {
+          "page": 11,
+          "expected": "original",
+          "features": [
+            "figure",
+            "scan"
+          ],
+          "ordered_landmarks": [
+            "Snowball and Ebony",
+            "Down at my feet"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "two cats above story title"
+            }
+          ],
+          "check": "Show the whole illustrated story page. Keep the cats above the coloured heading and decorative initial. No text-layer joins.",
+          "page_url": "https://tile.loc.gov/storage-services/service/rbc/rbc0001/2003/2003juv0001/2003juv0001.pdf#page=11",
+          "source_observation": "Scanned image with zero extracted text.",
+          "furniture": "No removal. Preserve full original."
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "split": "holdout",
+      "title": "Summarizing Multilingual Spoken Negotiation Dialogues",
+      "credit": "Norbert Reithinger, Michael Kipp, Ralf Engel and Jan Alexandersson",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/P00-1040/",
+      "download_url": "https://aclanthology.org/P00-1040.pdf",
+      "resolved_url": "https://aclanthology.org/P00-1040.pdf",
+      "sha256": "853c7726ae5c95a894eaec9176797a1dbc7f9a4d1c777ed47e79f8726f5c942c",
+      "bytes": 302916,
+      "pages": 8,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2000. Publisher FAQ for ACL materials before 2016."
+      },
+      "features": [
+        "broken-map",
+        "columns",
+        "complex-layout",
+        "figure",
+        "footnote",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 1,
+          "expected": "original",
+          "features": [
+            "broken-map",
+            "columns",
+            "footnote",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Summarizing Multilingual Spoken Negotiation Dialogues",
+            "Abstract",
+            "Introduction"
+          ],
+          "regions": [],
+          "check": "Reject the scrambled character stream. Keep the title, two columns and lower-left footnote in the original.",
+          "page_url": "https://aclanthology.org/P00-1040.pdf#page=1",
+          "source_observation": "Custom Type 3 fonts without ToUnicode. PyMuPDF returned 637 non-whitespace C0 controls in 5174 characters.",
+          "furniture": "No removal. Preserve full original."
+        },
+        {
+          "page": 4,
+          "expected": "original",
+          "features": [
+            "broken-map",
+            "columns",
+            "complex-layout",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Extraction",
+            "Processing",
+            "Generation",
+            "Figure 2"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2 three-stage dialogue summary"
+            }
+          ],
+          "check": "Show the entire spanning schematic with arrows and its caption before both columns. No joins from the broken map.",
+          "page_url": "https://aclanthology.org/P00-1040.pdf#page=4",
+          "source_observation": "Custom Type 3 fonts without ToUnicode. PyMuPDF returned 675 non-whitespace C0 controls in 4724 characters.",
+          "furniture": "No removal. Preserve full original."
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "split": "holdout",
+      "title": "Discrete Mathematics — An Open Introduction",
+      "credit": "Oscar Levin, 3rd edition, 5th printing",
+      "collection": "Open Math Books",
+      "source_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf",
+      "download_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf",
+      "resolved_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf",
+      "sha256": "9baf67f2ec90cf5020430bc502aa5aacad1cf482df47b1bb7495c02d3c9bf99e",
+      "bytes": 2011484,
+      "pages": 414,
+      "rights": {
+        "license": "CC-BY-SA-4.0",
+        "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "evidence": [
+          "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=4"
+        ],
+        "basis": "Third edition license page."
+      },
+      "features": [
+        "clean-prose",
+        "complex-layout",
+        "diagram",
+        "equation",
+        "figure",
+        "isolated-math",
+        "join",
+        "long-book",
+        "panel"
+      ],
+      "checks": [
+        {
+          "page": 39,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "Write the negation",
+            "solitary",
+            "Explain"
+          ],
+          "regions": [],
+          "check": "Keep items b through e in order. No join into the next section on p40. Preserve the numerals and prime-number statement.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=39",
+          "furniture": "Running chapter or section and top folio 23."
+        },
+        {
+          "page": 40,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "Sets",
+            "The most fundamental objects",
+            "Notation",
+            "curly braces"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "set A"
+            },
+            {
+              "kind": "equation",
+              "target": "membership"
+            },
+            {
+              "kind": "equation",
+              "target": "nonmembership"
+            },
+            {
+              "kind": "equation",
+              "target": "expanded set A"
+            }
+          ],
+          "check": "Protect the new section. Preserve membership versus nonmembership, braces and the empty set. Never substitute a comparison sign for a membership symbol.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=40",
+          "furniture": "Running chapter or section and top folio 24."
+        },
+        {
+          "page": 47,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math"
+          ],
+          "ordered_landmarks": [
+            "Operations On Sets",
+            "union",
+            "intersection",
+            "complement",
+            "difference"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "union"
+            },
+            {
+              "kind": "equation",
+              "target": "intersection"
+            },
+            {
+              "kind": "equation",
+              "target": "complement"
+            },
+            {
+              "kind": "equation",
+              "target": "intersection with complement"
+            },
+            {
+              "kind": "equation",
+              "target": "difference identity"
+            }
+          ],
+          "check": "Keep the five short displays distinct. The complement bar must stay over the correct set and union must differ from intersection.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=47",
+          "furniture": "Running chapter or section and top folio 31."
+        },
+        {
+          "page": 48,
+          "expected": "original",
+          "features": [
+            "complex-layout",
+            "panel"
+          ],
+          "ordered_landmarks": [
+            "Example 0.3.6",
+            "Solution",
+            "Example 0.3.7"
+          ],
+          "regions": [
+            {
+              "kind": "panel",
+              "target": "0.3.6 exercise and solutions"
+            },
+            {
+              "kind": "panel",
+              "target": "0.3.7 example"
+            }
+          ],
+          "check": "The exercise grid has multiple possible reading orders. Keep both frames intact with the nine numbered answers and do not interleave columns.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=48",
+          "furniture": "Running chapter or section and top folio 32."
+        },
+        {
+          "page": 49,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "equation",
+            "join",
+            "panel"
+          ],
+          "ordered_landmarks": [
+            "You might notice",
+            "Cartesian product",
+            "Example 0.3.8",
+            "Venn Diagrams"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "union equivalence"
+            },
+            {
+              "kind": "equation",
+              "target": "intersection equivalence"
+            },
+            {
+              "kind": "equation",
+              "target": "complement equivalence"
+            },
+            {
+              "kind": "panel",
+              "target": "0.3.8 Cartesian product"
+            }
+          ],
+          "check": "Resume after the p48 grid. Preserve the three equivalences and boxed solution. Join “We can” to “also represent” on p50.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=49",
+          "furniture": "Running chapter or section and top folio 33."
+        },
+        {
+          "page": 50,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "equation",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "also represent",
+            "Each circle represents",
+            "A more complicated example",
+            "we have determined"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "two-set universe"
+            },
+            {
+              "kind": "figure",
+              "target": "three-set universe"
+            },
+            {
+              "kind": "figure",
+              "target": "intersection shading"
+            },
+            {
+              "kind": "figure",
+              "target": "difference shading"
+            },
+            {
+              "kind": "figure",
+              "target": "three-set shading"
+            },
+            {
+              "kind": "equation",
+              "target": "final set identity"
+            }
+          ],
+          "check": "Finish p49 before the paired diagrams. Keep all five frames and distinct shaded regions. Preserve the scope of the final complement bar.",
+          "page_url": "https://discrete.openmathbooks.org/pdfs/dmoi-tablet.pdf#page=50",
+          "furniture": "Running chapter or section and top folio 34."
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "split": "holdout",
+      "title": "Eloquent JavaScript",
+      "credit": "Marijn Haverbeke, 4th edition, 2024",
+      "collection": "Eloquent JavaScript",
+      "source_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf",
+      "download_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf",
+      "resolved_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf",
+      "sha256": "766bc412d270dc3494667b8f96446dd415b4eaabdebffc33d404421f34deb163",
+      "bytes": 1994526,
+      "pages": 463,
+      "rights": {
+        "license": "CC-BY-NC-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc/3.0/",
+        "evidence": [
+          "https://eloquentjavascript.net/Eloquent_JavaScript.pdf#page=3"
+        ],
+        "basis": "Book license. Retain separate code and illustration credits."
+      },
+      "features": [
+        "clean-prose",
+        "join",
+        "long-book",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 13,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Ellen Ullman",
+            "Introduction",
+            "This is a book",
+            "JavaScript"
+          ],
+          "regions": [],
+          "check": "Keep epigraph attribution separate. Stop the introduction heading from merging with the first sentence. Join “JavaScript,” to “is built into” on p14.",
+          "page_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf#page=13",
+          "furniture": "Bottom folio 1 only."
+        },
+        {
+          "page": 14,
+          "expected": "reflow",
+          "features": [
+            "clean-prose",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "is built into",
+            "On programming",
+            "Programming, it turns out",
+            "at an"
+          ],
+          "regions": [],
+          "check": "Complete p13. Heal pro- plus gramming. Separate the quotation and attribution. Join “at an” to p15 “incredibly high speed”.",
+          "page_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf#page=14",
+          "furniture": "Bottom folio 2 only."
+        },
+        {
+          "page": 15,
+          "expected": "reflow",
+          "features": [
+            "join"
+          ],
+          "ordered_landmarks": [
+            "incredibly high speed",
+            "Why language matters",
+            "strips of cardboard"
+          ],
+          "regions": [],
+          "check": "Complete the sentence from p14. Keep the binary example as separate lines with leading zeroes intact.",
+          "page_url": "https://eloquentjavascript.net/Eloquent_JavaScript.pdf#page=15",
+          "furniture": "Bottom folio 3 only."
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "split": "holdout",
+      "title": "Cluster-Specific Predictions with Multi-Task Gaussian Processes",
+      "credit": "Arthur Leroy, Pierre Latouche, Benjamin Guedj and Servane Gey",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/20-1321.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf",
+      "sha256": "b6e0fa088e16732054d46b315c6e24e49c9c01cf661f0a370de6d7f5c3cfae0f",
+      "bytes": 5123987,
+      "pages": 49,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "aligned-table",
+        "diagram",
+        "equation",
+        "figure",
+        "isolated-math",
+        "join",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 6,
+          "expected": "inline",
+          "features": [
+            "diagram",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "Graphical model",
+            "hyper-parameters",
+            "independent"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "2 graphical model"
+            }
+          ],
+          "check": "Preserve all nested plates, arrows and subscripts. Continue the independence list with a separate bullet on p7.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf#page=6",
+          "furniture": "Author running head and bottom folio 6."
+        },
+        {
+          "page": 7,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "isolated-math",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "pairwise combinations",
+            "conditional prior",
+            "joint conditional likelihood"
+          ],
+          "regions": [
+            {
+              "kind": "equation",
+              "target": "conditional process"
+            },
+            {
+              "kind": "equation",
+              "target": "joint conditional likelihood"
+            },
+            {
+              "kind": "equation",
+              "target": "process prior"
+            },
+            {
+              "kind": "equation",
+              "target": "allocation prior"
+            }
+          ],
+          "check": "Finish the p6 list. Preserve the conditional law and three factorized displays. Keep product limits with their operators and do not treat control codes as body text.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf#page=7",
+          "furniture": "Short title running head and bottom folio 7."
+        },
+        {
+          "page": 9,
+          "expected": "inline",
+          "features": [
+            "aligned-table",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Notation",
+            "Summary of the 4",
+            "Inference"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 hyper-parameter assumptions"
+            }
+          ],
+          "check": "Keep both column groups, row conditions and caption together. Start section 3 after the following discussion.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1321/20-1321.pdf#page=9",
+          "furniture": "Short title running head and bottom folio 9."
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "split": "holdout",
+      "title": "Efficient Structure-preserving Support Tensor Train Machine",
+      "credit": "Kirandeep Kour, Sergey Dolgov, Martin Stoll and Peter Benner",
+      "collection": "Journal of Machine Learning Research",
+      "source_url": "https://www.jmlr.org/papers/v24/20-1310.html",
+      "download_url": "https://www.jmlr.org/papers/volume24/20-1310/20-1310.pdf",
+      "resolved_url": "https://www.jmlr.org/papers/volume24/20-1310/20-1310.pdf",
+      "sha256": "d69e8968189c63e33afdb4633eafad74d3494957d57a1aaef1c1e6579e254715",
+      "bytes": 1299220,
+      "pages": 22,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://www.jmlr.org/papers/volume24/20-1310/20-1310.pdf#page=1"
+        ],
+        "basis": "CC BY 4.0 printed in first-page footer. See the article record for attribution."
+      },
+      "features": [
+        "complex-layout",
+        "equation",
+        "figure",
+        "join",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 5,
+          "expected": "inline",
+          "features": [
+            "equation",
+            "join",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Tensor Notations",
+            "Tensor Decompositions",
+            "Canonical",
+            "Tensor Train Decomposition"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 notation"
+            },
+            {
+              "kind": "equation",
+              "target": "(1) CP decomposition"
+            }
+          ],
+          "check": "Preserve symbol and meaning pairs. Keep (1) with the CP formula. Join the final “of an” to the order term below Figure 1 on p6.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1310/20-1310.pdf#page=5",
+          "furniture": "Short title running head and bottom folio 5."
+        },
+        {
+          "page": 6,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "equation",
+            "figure",
+            "join"
+          ],
+          "ordered_landmarks": [
+            "CP decomposition",
+            "TT-cores",
+            "TT decomposition",
+            "Support Vector Machine"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 CP drawing"
+            },
+            {
+              "kind": "equation",
+              "target": "(2) tensor train"
+            },
+            {
+              "kind": "figure",
+              "target": "2 coloured TT drawing"
+            }
+          ],
+          "check": "Finish the p5 definition around Figure 1. Preserve both diagrams and the intervening numbered display. Reconnect “TT format” with “is its ability” around Figure 2.",
+          "page_url": "https://www.jmlr.org/papers/volume24/20-1310/20-1310.pdf#page=6",
+          "furniture": "Author running head and bottom folio 6."
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "split": "holdout",
+      "title": "Determination of specific life changes on psychological distress during the COVID-19 pandemic",
+      "credit": "Keiko Kabasawa, Junta Tanaka, Tomoyo Komata, Katsuhiro Matsui, Kazutoshi Nakamura, Yumi Ito and Ichiei Narita",
+      "collection": "PLOS ONE",
+      "source_url": "https://doi.org/10.1371/journal.pone.0256481",
+      "download_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0256481&type=printable",
+      "resolved_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0256481&type=printable",
+      "sha256": "d86cdd8e74b2c0d24ebfc9d867d2a3eaa5271999015bc240552716161f6a2f67",
+      "bytes": 1370595,
+      "pages": 14,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0256481&type=printable#page=1",
+          "https://journals.plos.org/plosone/s/licenses-and-copyright"
+        ],
+        "basis": "Article copyright block grants CC BY. Publisher policy identifies version 4.0. Cite the authors and DOI."
+      },
+      "features": [
+        "complex-layout",
+        "continuation",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 5,
+          "expected": "inline",
+          "features": [
+            "continuation",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Categories, codes",
+            "Examples of responses",
+            "Financial influences"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 life-change categories"
+            }
+          ],
+          "check": "Keep response text in its own column. The bottom continued marker refers to p6. Do not merge multiline cells into prose.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0256481&type=printable#page=5",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 5 / 14 in footer. Preserve object-specific links."
+        },
+        {
+          "page": 6,
+          "expected": "inline",
+          "features": [
+            "complex-layout",
+            "continuation",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 1",
+            "Perceived stress",
+            "communication with friends",
+            "Table 2",
+            "Male sex"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 continued"
+            },
+            {
+              "kind": "table",
+              "target": "2 Kessler-6 comparison"
+            }
+          ],
+          "check": "Keep the continuation first, intervening paragraph second and Table 2 with its note last. Do not combine tables.",
+          "page_url": "https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0256481&type=printable#page=6",
+          "furniture": "PLOS ONE and short title in head, journal DOI, date and 6 / 14 in footer. Preserve object-specific links."
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "split": "holdout",
+      "title": "Learning to Understand Child-directed and Adult-directed Speech",
+      "credit": "Lieke Gelderloos, Grzegorz Chrupała and Afra Alishahi",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/2020.acl-main.1/",
+      "download_url": "https://aclanthology.org/2020.acl-main.1.pdf",
+      "resolved_url": "https://aclanthology.org/2020.acl-main.1.pdf",
+      "sha256": "bd2680310de89488ca086aa8378ed095ecf5e4b56588812f62b11667de66d70e",
+      "bytes": 177051,
+      "pages": 6,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2020. Publisher FAQ for ACL materials from 2016 onward."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "figure",
+        "footnote",
+        "table",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 1,
+          "expected": "reflow",
+          "features": [
+            "columns",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Learning to Understand",
+            "Abstract",
+            "Introduction",
+            "higher variability",
+            "Related work"
+          ],
+          "regions": [],
+          "check": "Keep the title and three author groups above the columns. Join the bottom-left clause ending “understand,” to the right-column continuation. Preserve section 2.1.",
+          "page_url": "https://aclanthology.org/2020.acl-main.1.pdf#page=1",
+          "furniture": "Bottom folio 1. Keep proceedings credit outside main text and accessible at source."
+        },
+        {
+          "page": 3,
+          "expected": "inline",
+          "features": [
+            "columns",
+            "footnote",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Vocabulary size",
+            "Synthetic speech",
+            "Model",
+            "Results",
+            "Performance"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 corpus statistics"
+            }
+          ],
+          "check": "Keep the CDS and ADS table above left body text. Preserve code note 1. On turning to p4, show the original without losing this page’s final line.",
+          "page_url": "https://aclanthology.org/2020.acl-main.1.pdf#page=3",
+          "furniture": "Bottom folio 3."
+        },
+        {
+          "page": 4,
+          "expected": "original",
+          "features": [
+            "columns",
+            "complex-layout",
+            "figure",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "Table 2",
+            "Table 3",
+            "Figure 1",
+            "Figure 2",
+            "Learning trajectories"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "2 natural"
+            },
+            {
+              "kind": "table",
+              "target": "3 synthetic"
+            },
+            {
+              "kind": "figure",
+              "target": "1 natural"
+            },
+            {
+              "kind": "figure",
+              "target": "2 synthetic"
+            }
+          ],
+          "check": "Keep natural and synthetic speech results paired with the correct captions. Mixed stacked objects on both sides make row-by-row reading unsafe.",
+          "page_url": "https://aclanthology.org/2020.acl-main.1.pdf#page=4",
+          "furniture": "Bottom folio 4."
+        },
+        {
+          "page": 5,
+          "expected": "reflow",
+          "features": [
+            "columns"
+          ],
+          "ordered_landmarks": [
+            "CDS (solid lines)",
+            "Discussion",
+            "We must be prudent",
+            "References"
+          ],
+          "regions": [],
+          "check": "Resume text at the continuation of p4 without reusing its charts. Read left before right and preserve hanging reference entries separately.",
+          "page_url": "https://aclanthology.org/2020.acl-main.1.pdf#page=5",
+          "furniture": "Bottom folio 5."
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "split": "holdout",
+      "title": "AdapLeR: Speeding up Inference by Adaptive Length Reduction",
+      "credit": "Ali Modarressi, Hosein Mohebbi and Mohammad Taher Pilehvar",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/2022.acl-long.1/",
+      "download_url": "https://aclanthology.org/2022.acl-long.1.pdf",
+      "resolved_url": "https://aclanthology.org/2022.acl-long.1.pdf",
+      "sha256": "51f6de7008965f7bd95bdefaa55cc48ca5e90e34a2b50405f921f03f319d2a6d",
+      "bytes": 1692369,
+      "pages": 15,
+      "rights": {
+        "license": "CC-BY-4.0",
+        "terms": "https://creativecommons.org/licenses/by/4.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 2022. Publisher FAQ for ACL materials from 2016 onward."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "equation",
+        "figure",
+        "footnote",
+        "table"
+      ],
+      "checks": [
+        {
+          "page": 3,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "equation",
+            "figure"
+          ],
+          "ordered_landmarks": [
+            "Figure 1",
+            "Methodology",
+            "Contribution Predictor",
+            "Model Inference"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 encoder diagram with token paths"
+            },
+            {
+              "kind": "equation",
+              "target": "left-column saliency expression"
+            }
+          ],
+          "check": "Keep the spanning diagram and caption above both columns. The saliency formula stays left. Finish section 3 before 3.1 and 3.2.",
+          "page_url": "https://aclanthology.org/2022.acl-long.1.pdf#page=3",
+          "furniture": "Bottom folio 3."
+        },
+        {
+          "page": 6,
+          "expected": "conditional",
+          "features": [
+            "columns",
+            "complex-layout",
+            "footnote",
+            "table"
+          ],
+          "ordered_landmarks": [
+            "SST-2",
+            "DBpedia",
+            "Experimental Setup",
+            "FLOPs Computation",
+            "Results"
+          ],
+          "regions": [
+            {
+              "kind": "table",
+              "target": "1 paired accuracy and speedup columns"
+            }
+          ],
+          "check": "Keep eight dataset groups aligned. Continue from the left section into the upper right before 4.3. Preserve both footnotes below the left column separately.",
+          "page_url": "https://aclanthology.org/2022.acl-long.1.pdf#page=6",
+          "furniture": "Bottom folio 6."
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "split": "holdout",
+      "title": "Semantics of Temporal Queries and Temporal Data",
+      "credit": "Carole D. Hafner",
+      "collection": "Association for Computational Linguistics",
+      "source_url": "https://aclanthology.org/P85-1001/",
+      "download_url": "https://aclanthology.org/P85-1001.pdf",
+      "resolved_url": "https://aclanthology.org/P85-1001.pdf",
+      "sha256": "b268087a894968867cbfb309e2bb0d5421761ce69cf5fec6b20c552bf5822128",
+      "bytes": 628102,
+      "pages": 8,
+      "rights": {
+        "license": "CC-BY-NC-SA-3.0",
+        "terms": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+        "evidence": [
+          "https://aclanthology.org/faq/"
+        ],
+        "basis": "ACL annual meeting, 1985. Publisher FAQ for ACL materials before 2016."
+      },
+      "features": [
+        "columns",
+        "complex-layout",
+        "figure",
+        "noisy-ocr",
+        "scan",
+        "title"
+      ],
+      "checks": [
+        {
+          "page": 1,
+          "expected": "original",
+          "features": [
+            "columns",
+            "noisy-ocr",
+            "scan",
+            "title"
+          ],
+          "ordered_landmarks": [
+            "Semantics of Temporal Queries and Temporal Data",
+            "Abstract",
+            "Introduction"
+          ],
+          "regions": [],
+          "check": "The hidden OCR misreads the title as SEHANTICS and TEHPORAL. Retain the scan including both columns and headings.",
+          "page_url": "https://aclanthology.org/P85-1001.pdf#page=1",
+          "source_observation": "Full-page raster with inaccurate OCR text.",
+          "furniture": "Bottom folio 1."
+        },
+        {
+          "page": 3,
+          "expected": "original",
+          "features": [
+            "columns",
+            "complex-layout",
+            "figure",
+            "noisy-ocr",
+            "scan"
+          ],
+          "ordered_landmarks": [
+            "Analysis of Time Attributes",
+            "Employee Database",
+            "Examples of Temporal Attributes"
+          ],
+          "regions": [
+            {
+              "kind": "figure",
+              "target": "1 framed temporal attributes and database schemas"
+            }
+          ],
+          "check": "Show the upper columns and the entire lower frame. Keep 1a–1d database examples inside it. Reject garbled field names from OCR.",
+          "page_url": "https://aclanthology.org/P85-1001.pdf#page=3",
+          "source_observation": "Full-page raster with inaccurate OCR text.",
+          "furniture": "Bottom folio 3."
+        }
+      ]
+    }
+  ]
+}

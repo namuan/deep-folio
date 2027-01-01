@@ -33,6 +33,34 @@ Percentiles use nearest rank across 31 documents, not repeated measurements of t
 - The full-screen viewer shows the preview while the Reflow actor opens an independent PDF handle and renders up to 300 DPI with a 3,000-pixel longest edge. Detail is not cached. A memory warning drops previews, stops speculative preparation at a page boundary, releases extraction resources and returns the viewer to preview resolution without resetting zoom. A cancelled render is discarded; Core Graphics cannot interrupt an in-progress draw.
 - Run `DeepFolioTests/ReflowTests` for memory-warning simulation, cache corruption and parser upgrade checks. Invalid entries are rebuilt when read, not by scanning every cached page at launch. User records are stored separately.
 
+## Independent Reflow corpus
+
+The [manifest](../tools/reflow-corpus/deep-folio-corpus.json) covers 30 public works and 75 labeled PDF pages for [PLAN.md](../PLAN.md) steps 0.2 and 0.3. Its labels describe expected behavior. The simulator benchmark above still uses generated fixtures. Device measurements remain open.
+
+From the repository root, use Python 3.9+ and curl. The first command checks the manifest and downloader offline. The next two prepare and verify only the 20 development documents.
+
+```sh
+python3 -B -m unittest discover -s tools/reflow-corpus
+python3 tools/reflow-corpus/fetch_corpus.py
+python3 tools/reflow-corpus/fetch_corpus.py --verify-only
+```
+
+The downloader writes PDFs and a blank `review.csv` under `~/DeepFolioCorpus/development/`. It preserves existing notes and rejects changed bytes. Use `--out` with a fresh directory outside the checkout for a new run. Inspect any mismatch before updating the pinned hash, license evidence or page labels. Eleven works have noncommercial restrictions. Keep source notices and check each record’s rights before reuse. Keep PDFs, completed sheets and device traces out of Git.
+
+Use a temporary library. Compare the labeled pages with their originals. Page numbers include front matter and start at 1. The worksheet supplies the zero-based PDFKit index. Check the ordered landmarks, joins, furniture and named regions. For example, D09 pages 2–3 test a diagram followed by a sentence that continues across the page boundary.
+
+- `reflow` requires readable text in order.
+- `inline` requires intact source regions with their captions and surrounding text.
+- `conditional` allows a recorded page-local fallback when order or grouping is unsafe.
+- `original` requires the entire source page. Check the next page independently.
+
+Reserve H01–H10 for evaluation. The manifest includes their labels, so use only the development worksheet during tuning. Freeze the build, thresholds and scoring rules before running the following commands. Review the separate `holdout/` worksheet and report its results separately.
+
+```sh
+python3 tools/reflow-corpus/fetch_corpus.py --holdout
+python3 tools/reflow-corpus/fetch_corpus.py --holdout --verify-only
+```
+
 ## Remaining validation
 
-The generated fixtures are regression tests, not the 30 independent, labeled real-world documents required by the plan. Run on an older supported phone and a current phone with long and image-heavy books. Measure visible first page, cached opening, page turns, font changes and peak physical memory in Instruments. Test actual memory pressure while zoomed, resume after interruption, and verify reading positions and highlights against the originals. Do not commit private documents or device traces.
+Run on an older supported phone and a current phone with long and image-heavy books. Measure visible first page, cached opening, page turns, font changes and peak physical memory in Instruments. Test actual memory pressure while zoomed, resume after interruption, and verify reading positions and highlights against the originals. Do not commit private documents or device traces.
